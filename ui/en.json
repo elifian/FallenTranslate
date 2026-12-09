@@ -12,6 +12,7 @@
     "filter.changed": "English changed",
     "sidebar.sections": "Sections",
     "group.all": "All",
+    "group.general": "General",
     "glyph.note": "Glyph check: the mod fonts draw ASCII plus {count} more letters and marks, read from the font files. Other characters fall back to the regular Minecraft font. CJK characters are expected to fall back, so they are flagged only when the box below is on.",
     "glyph.cjk": "Flag CJK characters too",
     "keys.help": "{enter} or {tab} next untranslated line, {shiftTab} back, {ctrlS} save.",

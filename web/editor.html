@@ -129,8 +129,11 @@ textarea::placeholder, .input::placeholder { color: var(--muted-foreground); }
 .group { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; }
 .group .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group .name code { color: var(--muted-foreground); margin-left: 6px; font-size: 11px; }
+.group .name .i { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; color: var(--muted-foreground); transition: transform 0.15s; }
+.group[aria-expanded="true"] .name .i { transform: rotate(90deg); }
+.group:not([aria-expanded]) .name .i { visibility: hidden; }
 .group .bar { grid-column: 1 / -1; height: 2px; }
-.group.sub { padding-left: 22px; font-size: 13px; }
+.group.sub { padding-left: 36px; font-size: 13px; }
 .side-note { font-size: 12px; color: var(--muted-foreground); border-top: 1px solid var(--border); padding: 12px 8px 0; margin-top: auto; display: grid; gap: 8px; }
 .side-note label { display: flex; gap: 8px; align-items: center; color: var(--foreground); }
 .side-note input { accent-color: var(--foreground); }
@@ -220,6 +223,11 @@ dialog.locale .buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .row .key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; color: var(--muted-foreground); }
 .row .key code { overflow-wrap: anywhere; font-size: 11.5px; }
 .en, .cmp { overflow-wrap: anywhere; padding-top: 6px; }
+/* The English and the translation share row tracks: text beside the input, the mod font previews side by side below it. */
+.row .en, .row .edit { display: grid; grid-template-rows: subgrid; align-content: start; }
+.row .en { grid-row: span 2; }
+.row .edit { grid-row: span 3; }
+.en .preview { grid-row: 2; }
 .cmp { color: var(--muted-foreground); }
 .cmp.missing { font-style: italic; opacity: .7; }
 .ph { display: inline-block; font: 11.5px/1.4 ui-monospace, monospace; background: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin: 0 1px; color: var(--foreground); white-space: nowrap; }
@@ -249,11 +257,11 @@ textarea { width: 100%; resize: none; overflow: hidden; display: block; field-si
 .was del { color: var(--muted-foreground); }
 .nothing { padding: 40px 16px; text-align: center; color: var(--muted-foreground); }
 
-.preview { display: none; background: var(--muted); border-radius: calc(var(--radius) - 4px); padding: 6px 8px; max-width: 100%; line-height: 0; }
+.preview { display: none; justify-self: start; align-self: start; background: var(--muted); border-radius: calc(var(--radius) - 4px); padding: 6px 8px; max-width: 100%; line-height: 0; }
 .preview canvas { display: block; image-rendering: pixelated; }
 .mod-font .preview:not([hidden]) { display: inline-block; }
 .mod-font .en .en-text { display: none; }
-.edit .preview { margin-top: 6px; }
+.en .preview, .edit .preview { margin-top: 2px; }
 #mod-font[aria-pressed="true"] { background: var(--accent); border-color: var(--ring); }
 body:not(.mod-font) #typeface { display: none; }
 
@@ -889,7 +897,10 @@ function autosize(area) {
 /* ---------- views ---------- */
 let view = settings.view;
 let filter = settings.filter;
-let group = settings.group;
+// Sidebar selection: {top, sub}, sub null for the whole top group. A sub id can equal its top id (keys without a subgroup), so both are kept.
+let group = settings.group && typeof settings.group === "object" ? settings.group : null;
+// Top group whose subgroups are folded while it stays selected; a second click on the selected top folds them.
+let folded = false;
 let query = "";
 let currentRow = null;
 let shownRows = [];
@@ -909,10 +920,14 @@ function matchesFilter(row, which) {
   return true;
 }
 
+function groupPath(row) {
+  return row.kind === "lang" ? row.group : [row.section.part.key, row.section.id];
+}
+
 function matchesGroup(row) {
   if (!group) return true;
-  if (row.kind === "lang") return row.group[0] === group || row.group[1] === group;
-  return row.section.part.key === group || row.section.id === group;
+  const [top, sub] = groupPath(row);
+  return top === group.top && (group.sub === null || sub === group.sub);
 }
 
 function matchesQuery(row) {
@@ -1002,11 +1017,10 @@ function renderGroups() {
   const list = $("#groups");
   list.replaceChildren();
   const rows = rowsOfView().filter(matchesQuery);
-  list.append(groupButton(null, t("group.all"), "", rows, false));
+  list.append(groupButton(null, t("group.all"), "", rows));
   const tops = new Map();
   for (const row of rows) {
-    const top = row.kind === "lang" ? row.group[0] : row.section.part.key;
-    const sub = row.kind === "lang" ? row.group[1] : row.section.id;
+    const [top, sub] = groupPath(row);
     if (!tops.has(top)) tops.set(top, new Map());
     const subs = tops.get(top);
     if (!subs.has(sub)) subs.set(sub, []);
@@ -1015,23 +1029,31 @@ function renderGroups() {
   for (const [top, subs] of tops) {
     const topRows = Array.from(subs.values()).flat();
     const label = view === "lang" ? (PROJECT.lang.groups[top] ? local(PROJECT.lang.groups[top]) : top) : local(partOf(top).label);
-    list.append(groupButton(top, label, view === "lang" ? top + ".*" : "", topRows, false));
-    const expanded = group === top || Array.from(subs.keys()).includes(group);
-    if (subs.size > 1 && expanded) {
-      for (const [sub, subRows] of subs) {
-        const subLabel = view === "lang" ? sub.slice(top.length + 1) || top : sectionTitle(subRows[0].section);
-        list.append(groupButton(sub, subLabel, "", subRows, true));
-      }
+    const button = groupButton({ top, sub: null }, label, view === "lang" ? top + ".*" : "", topRows);
+    list.append(button);
+    if (subs.size < 2) continue;
+    const expanded = group !== null && group.top === top && !folded;
+    button.firstChild.setAttribute("aria-expanded", String(expanded));
+    if (!expanded) continue;
+    for (const [sub, subRows] of subs) {
+      const subLabel = view === "lang" ? (sub === top ? t("group.general") : sub.slice(top.length + 1)) : sectionTitle(subRows[0].section);
+      list.append(groupButton({ top, sub }, subLabel, "", subRows));
     }
   }
 }
 
-function groupButton(id, label, code, rows, sub) {
+function sameGroup(a, b) {
+  return a === b || (a !== null && b !== null && a.top === b.top && a.sub === b.sub);
+}
+
+function groupButton(id, label, code, rows) {
   const item = el("li");
-  const button = el("button", "group" + (sub ? " sub" : ""));
-  button.setAttribute("aria-current", String(group === id));
+  const button = el("button", "group" + (id && id.sub !== null ? " sub" : ""));
+  button.setAttribute("aria-current", String(sameGroup(group, id)));
   const name = el("span", "name", label);
   if (code) name.append(el("code", "", code));
+  // Every top level button carries the chevron so labels line up; it shows only on groups that fold.
+  if (!id || id.sub === null) name.prepend(icon("chevron"));
   const done = rows.filter(rowDone).length;
   button.append(name, el("span", "num", `${done}/${rows.length}`));
   const bar = el("div", "bar");
@@ -1039,15 +1061,23 @@ function groupButton(id, label, code, rows, sub) {
   fill.style.width = (rows.length ? (done * 100) / rows.length : 0) + "%";
   bar.append(fill);
   button.append(bar);
-  button.addEventListener("click", () => {
-    group = id;
-    settings.group = id;
-    saveSettings();
-    render();
-    window.scrollTo({ top: 0 });
-  });
+  button.addEventListener("click", () => selectGroup(id));
   item.append(button);
   return item;
+}
+
+function selectGroup(id) {
+  if (sameGroup(group, id) && id !== null && id.sub === null) {
+    folded = !folded;
+    renderGroups();
+    return;
+  }
+  folded = false;
+  group = id;
+  settings.group = id;
+  saveSettings();
+  render();
+  window.scrollTo({ top: 0 });
 }
 
 function updateFilterButtons() {
@@ -1239,6 +1269,7 @@ function toast(title, text, kind = "check", millis = 4200) {
 const ICONS = {
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   list: '<path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
   dashed: '<path d="M10.1 2.18a9.93 9.93 0 0 1 3.8 0M17.6 3.71a9.95 9.95 0 0 1 2.69 2.7M21.82 10.1a9.93 9.93 0 0 1 0 3.8M20.29 17.6a9.95 9.95 0 0 1-2.7 2.69M13.9 21.82a9.94 9.94 0 0 1-3.8 0M6.4 20.29a9.95 9.95 0 0 1-2.69-2.7M2.18 13.9a9.93 9.93 0 0 1 0-3.8M3.71 6.4a9.95 9.95 0 0 1 2.7-2.69"/>',
   alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
   history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
@@ -1589,6 +1620,7 @@ function showNotice() {
 function switchView(next) {
   view = next;
   group = null;
+  folded = false;
   settings.view = next;
   settings.group = null;
   saveSettings();

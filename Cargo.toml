@@ -1,7 +1,7 @@
 # Release archives come from package.py, which cross-builds the six targets with cargo zigbuild and zig cc.
 [package]
 name = "fallen-translate"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2021"
 publish = false
 
