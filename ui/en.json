@@ -69,6 +69,7 @@
     "toast.blocked.text": "Lines with other placeholders than English: {count}. The Problems filter shows them.",
     "toast.empty.title": "Nothing to build",
     "toast.empty.text": "Nothing is translated yet.",
+    "toast.built.textLang": "{keys} lines, in {folder}. Put it into the resourcepacks folder of Minecraft.",
     "toast.built.text": "{keys} interface lines and {lines} lines of {list}, in {folder}. Put it into the resourcepacks folder of Minecraft.",
     "modFont": "Mod font",
     "modFont.title": "Preview in mod font",

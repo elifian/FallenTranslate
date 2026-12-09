@@ -484,8 +484,11 @@ impl<'a> Kit<'a> {
         let lang = self.translated_lang(&lang);
         let mut entries = vec![("pack.mcmeta".to_string(), self.pack_meta().into_bytes())];
         let keys = lang.len();
-        if keys > 0 {
-            entries.push((with_locale(&self.project.lang.pack_path, &self.locale), json_text(&Value::Object(lang)).into_bytes()));
+        for (file, english) in self.project.lang.files.iter().zip(&self.sources.english_files) {
+            let part: Map<String, Value> = lang.iter().filter(|(key, _)| english.contains_key(*key)).map(|(key, value)| (key.clone(), value.clone())).collect();
+            if !part.is_empty() {
+                entries.push((with_locale(&file.pack_path, &self.locale), json_text(&Value::Object(part)).into_bytes()));
+            }
         }
         let mut lines = 0;
         for list in &self.project.phrase_lists {

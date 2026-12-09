@@ -69,6 +69,7 @@
     "toast.blocked.text": "Строк с другими подстановками, чем в английском: {count}. Их показывает фильтр «Проблемы».",
     "toast.empty.title": "Собирать нечего",
     "toast.empty.text": "Пока ничего не переведено.",
+    "toast.built.textLang": "{keys} строк, в папке {folder}. Положите его в папку resourcepacks игры.",
     "toast.built.text": "{keys} строк интерфейса и {lines} строк из раздела «{list}», в папке {folder}. Положите его в папку resourcepacks игры.",
     "modFont": "Шрифт мода",
     "modFont.title": "Показывать шрифтом мода",

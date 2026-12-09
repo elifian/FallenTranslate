@@ -16,8 +16,10 @@ pub struct Project {
     pub source: String,
     /// Folder next to the binary that holds the workbooks and the built pack.
     pub work_folder: String,
+    #[serde(default)]
     pub fonts: BTreeMap<String, Font>,
     pub lang: Lang,
+    #[serde(default)]
     pub phrase_lists: Vec<PhraseList>,
     pub pack: Pack,
     /// The file as written, for the editor page.
@@ -38,13 +40,21 @@ pub struct Font {
     pub file: String,
 }
 
-/// The keyed lang file. Paths hold `{locale}`: `path` in the repo, `pack_path` inside the resource pack.
+/// One keyed lang file. Paths hold `{locale}`: `path` in the repo, `pack_path` inside the resource pack.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LangFile {
+    pub path: String,
+    pub pack_path: String,
+}
+
+/// The keyed lang files of the mod, worked on as one set of keys.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Lang {
-    pub path: String,
-    pub pack_path: String,
-    /// Fonts that draw these texts.
+    pub files: Vec<LangFile>,
+    /// Fonts that draw these texts; none means the game's regular font: no glyph check and no preview.
+    #[serde(default)]
     pub fonts: Vec<String>,
     /// Keys whose value is the same word in most languages.
     #[serde(default)]

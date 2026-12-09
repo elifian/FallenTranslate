@@ -18,7 +18,10 @@ const CACHE_INDEX: &str = "sources.json";
 const USER_AGENT: &str = concat!("fallen-translate/", env!("CARGO_PKG_VERSION"));
 
 pub struct Sources {
+    /// The keys of every English lang file, in file order.
     pub english_lang: Map<String, Value>,
+    /// The English lang files one by one, parallel to `lang.files` of the project.
+    pub english_files: Vec<Map<String, Value>>,
     /// Phrase list id -> English file.
     pub english_lists: BTreeMap<String, Value>,
     /// Locale -> its lang file and phrase lists, for every locale but the source.
@@ -60,7 +63,7 @@ impl Sources {
     }
 
     fn parse(project: &Project, files: Vec<(String, String)>, mut status: Status) -> Result<Sources, String> {
-        let mut english_lang = None;
+        let mut english_files: Vec<Option<Map<String, Value>>> = vec![None; project.lang.files.len()];
         let mut english_lists = BTreeMap::new();
         let mut translations: BTreeMap<String, Translation> = BTreeMap::new();
         for (path, text) in files {
@@ -70,8 +73,8 @@ impl Sources {
             if locale == project.source {
                 let value = parsed.map_err(|error| format!("{path}: {error}"))?;
                 match kind {
-                    None => english_lang = Some(value.as_object().cloned().ok_or_else(|| format!("{path}: not a {{ ... }} object"))?),
-                    Some(id) => {
+                    Kind::Lang(index) => english_files[index] = Some(value.as_object().cloned().ok_or_else(|| format!("{path}: not a {{ ... }} object"))?),
+                    Kind::List(id) => {
                         english_lists.insert(id, value);
                     }
                 }
@@ -81,19 +84,29 @@ impl Sources {
             let Ok(value) = parsed else { continue };
             let translation = translations.entry(locale).or_default();
             match kind {
-                None => translation.lang = value.as_object().cloned(),
-                Some(id) => {
+                Kind::Lang(_) => translation.lang.get_or_insert_with(Map::new).extend(value.as_object().cloned().unwrap_or_default()),
+                Kind::List(id) => {
                     translation.lists.insert(id, value);
                 }
             }
         }
-        let english_lang = english_lang.ok_or_else(|| format!("{}: the English file is missing", with_locale(&project.lang.path, &project.source)))?;
+        let mut english_lang = Map::new();
+        let mut english_by_file = Vec::new();
+        for (file, loaded) in project.lang.files.iter().zip(english_files) {
+            let loaded = loaded.ok_or_else(|| format!("{}: the English file is missing", with_locale(&file.path, &project.source)))?;
+            for (key, value) in &loaded {
+                if english_lang.insert(key.clone(), value.clone()).is_some() {
+                    return Err(format!("{}: the key {key} is also in another English lang file", with_locale(&file.path, &project.source)));
+                }
+            }
+            english_by_file.push(loaded);
+        }
         for list in &project.phrase_lists {
             if !english_lists.contains_key(&list.id) {
                 return Err(format!("{}: the English file is missing", with_locale(&list.path, &project.source)));
             }
         }
-        Ok(Sources { english_lang, english_lists, translations, status })
+        Ok(Sources { english_lang, english_files: english_by_file, english_lists, translations, status })
     }
 
     pub fn status_json(&self, project: &Project) -> Value {
@@ -111,9 +124,18 @@ fn repo_label(project: &Project) -> String {
     format!("github.com/{}/{}", project.repo.owner, project.repo.name)
 }
 
-/// (None for the lang file or Some(list id), locale) of a repo path, read back through the declared patterns.
-fn file_kind(project: &Project, path: &str) -> Option<(Option<String>, String)> {
-    let patterns = std::iter::once((None, project.lang.path.as_str())).chain(project.phrase_lists.iter().map(|list| (Some(list.id.clone()), list.path.as_str())));
+#[derive(Clone)]
+enum Kind {
+    /// Index into `lang.files`.
+    Lang(usize),
+    /// Phrase list id.
+    List(String),
+}
+
+/// (kind, locale) of a repo path, read back through the declared patterns.
+fn file_kind(project: &Project, path: &str) -> Option<(Kind, String)> {
+    let langs = project.lang.files.iter().enumerate().map(|(index, file)| (Kind::Lang(index), file.path.as_str()));
+    let patterns = langs.chain(project.phrase_lists.iter().map(|list| (Kind::List(list.id.clone()), list.path.as_str())));
     for (kind, pattern) in patterns {
         let (before, after) = pattern.split_once("{locale}")?;
         if let Some(locale) = path.strip_prefix(before).and_then(|rest| rest.strip_suffix(after)) {
@@ -134,7 +156,7 @@ fn download(project: &Project) -> Result<Vec<(String, String)>, String> {
     let agent = agent();
     let repo = &project.repo;
     let mut paths = Vec::new();
-    for pattern in std::iter::once(&project.lang.path).chain(project.phrase_lists.iter().map(|list| &list.path)) {
+    for pattern in project.lang.files.iter().map(|file| &file.path).chain(project.phrase_lists.iter().map(|list| &list.path)) {
         let (folder, name) = pattern.rsplit_once('/').ok_or_else(|| format!("project.json: {pattern} needs a folder"))?;
         let (before, after) = name.split_once("{locale}").ok_or_else(|| format!("project.json: {pattern} needs {{locale}} in the file name"))?;
         let url = format!("https://api.github.com/repos/{}/{}/contents/{folder}?ref={}", repo.owner, repo.name, repo.branch);

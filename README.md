@@ -83,16 +83,17 @@ All paths with `{locale}` take a Minecraft language code like `de_de`. Texts sho
 | `compareDefault` | Locale of the comparison column on the first start; `""` for none. |
 | `workFolder` | Folder next to the binary for the workbooks and the built pack. |
 | `titleFont` | Id from `fonts` used for the mod name in the editor. |
-| `fonts` | Fonts by id. `label` is the name in the editor, `file` the kit path: a Minecraft font provider JSON (bitmap and space providers are read, sheets are looked up next to it by file name) or a TTF/OTF outline font. |
-| `lang.path` | Repo path of the lang file, with `{locale}`. |
-| `lang.packPath` | Path of the lang file inside the resource pack, with `{locale}`. |
-| `lang.fonts` | Font ids that draw these texts; the glyph check uses the characters all of them draw, the preview offers each. |
+| `fonts` | Optional. Fonts by id. `label` is the name in the editor, `file` the kit path: a Minecraft font provider JSON (bitmap and space providers are read, sheets are looked up next to it by file name) or a TTF/OTF outline font. |
+| `lang.files[]` | The mod's keyed lang files, usually one. All of them make one set of keys, one workbook `<locale>.json`; a key in two English files is an error at load. |
+| `lang.files[].path` | Repo path of the lang file, with `{locale}`. |
+| `lang.files[].packPath` | Path of the lang file inside the resource pack, with `{locale}`; the built pack writes each key into the file of the English file that holds it. |
+| `lang.fonts` | Font ids that draw these texts; the glyph check uses the characters all of them draw, the preview offers each. Optional: without it the mod uses the game's regular font, and the editor has no glyph check, preview, Mod font button or typeface select. |
 | `lang.sameAsEnglish` | Keys whose value is fine to keep in English (units, names); they are not flagged as untranslated copies. |
 | `lang.groups` | Labels of key categories in the sidebar, by the first segment of the key. |
-| `phraseLists[]` | Files of unkeyed phrases. The tool handles every list; the editor shows the first one. |
+| `phraseLists[]` | Optional, may be empty. Files of unkeyed phrases. The tool handles every list; the editor shows the first one. Without lists the editor has no second tab and no second progress bar. |
 | `phraseLists[].id` | Short id, part of the workbook name `<locale>.<id>.json`. |
 | `phraseLists[].label` | Tab name in the editor. |
-| `phraseLists[].path`, `packPath`, `fonts` | As in `lang`. |
+| `phraseLists[].path`, `packPath`, `fonts` | As in `lang.files[]` and `lang.fonts`. |
 | `phraseLists[].parts[]` | The top-level keys of the file, in any order. |
 | `parts[].key` | The key in the file. |
 | `parts[].shape` | `lines`: `[lines]`. `named`: `{id: [lines]}`. `matched`: `[{<matchKey>: [ids], <linesKey>: [lines]}]`; groups with the same ids merge. |

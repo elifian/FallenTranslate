@@ -82,7 +82,7 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .btn.outline:hover, .btn.ghost:hover { background: var(--accent); }
 .btn.icon { width: 36px; padding: 0; }
 .btn:disabled { opacity: 0.5; pointer-events: none; }
-.btn[hidden], .alert[hidden] { display: none; }
+.btn[hidden], .alert[hidden], .tab[hidden], .progress > [hidden], #typeface[hidden], .side-note [hidden] { display: none; }
 .btn.sm { height: 32px; padding: 0 10px; gap: 6px; }
 .btn .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); display: none; }
 .btn.dirty .dot { display: inline-block; }
@@ -381,7 +381,7 @@ body:not(.mod-font) #typeface { display: none; }
         <select id="typeface" data-i18n-title="typeface.title"></select>
         <div class="progress" data-i18n-aria-label="progress">
           <span data-i18n="tab.lang"></span><div class="bar"><i id="bar-lang"></i></div><span class="num" id="num-lang"></span>
-          <span class="list-label"></span><div class="bar"><i id="bar-notes"></i></div><span class="num" id="num-notes"></span>
+          <span class="list-label" id="label-notes"></span><div class="bar" id="track-notes"><i id="bar-notes"></i></div><span class="num" id="num-notes"></span>
         </div>
       </div>
       <main id="main" class="card"></main>
@@ -424,7 +424,9 @@ try {
   throw error;
 }
 const PROJECT = DATA.project;
+// A mod without phrase lists has no notes tab; one without lang fonts is drawn with the game's regular font, so no glyph check and no preview.
 const LIST = PROJECT.phraseLists[0];
+const HAS_FONTS = PROJECT.lang.fonts.length > 0;
 const LOCALE = DATA.locale;
 // Provider JSON of every bitmap font, by kit path.
 const fontFiles = {};
@@ -441,8 +443,8 @@ function saveSettings() {
   settingsTimer = setTimeout(() => api("settings", settings).catch(failed), 300);
 }
 const SAME_AS_ENGLISH = new Set(PROJECT.lang.sameAsEnglish);
-const LANG_FONT = sharedChars(PROJECT.lang.fonts);
-const NOTES_FONT = sharedChars(LIST.fonts);
+const LANG_FONT = HAS_FONTS ? sharedChars(PROJECT.lang.fonts) : new Set();
+const NOTES_FONT = LIST ? sharedChars(LIST.fonts) : new Set();
 
 // Characters every listed font draws, read from the provider JSON.
 function sharedChars(fontIds) {
@@ -595,8 +597,9 @@ function langTranslated(key, english, value) {
 }
 
 function missingGlyphs(text, font) {
-  const flagCjk = $("#glyph-cjk").checked;
   const missing = new Set();
+  if (!HAS_FONTS) return missing;
+  const flagCjk = $("#glyph-cjk").checked;
   for (const char of text) {
     if (font.has(char) || NOT_DRAWN.test(char) || (!flagCjk && CJK.test(char))) continue;
     missing.add(char);
@@ -609,7 +612,7 @@ const english = DATA.english.lang;
 const keys = Object.keys(DATA.workbook.lang);
 // Locale of a downloaded repo file, read back through the file patterns the project declares.
 function fileLocale(path) {
-  for (const pattern of [PROJECT.lang.path, ...PROJECT.phraseLists.map((list) => list.path)]) {
+  for (const pattern of [...PROJECT.lang.files.map((file) => file.path), ...PROJECT.phraseLists.map((list) => list.path)]) {
     const [before, after] = pattern.split("{locale}");
     if (path.startsWith(before) && path.endsWith(after)) return path.slice(before.length, path.length - after.length);
   }
@@ -617,8 +620,8 @@ function fileLocale(path) {
 }
 
 // Every language the repo has but the one being translated, the source first.
-const compareLangs = { [PROJECT.source]: { lang: english, notes: DATA.english.lists[LIST.id] } };
-for (const [locale, translation] of Object.entries(DATA.translations)) if (locale !== LOCALE) compareLangs[locale] = { lang: translation.lang, notes: translation.lists[LIST.id] };
+const compareLangs = { [PROJECT.source]: { lang: english, notes: LIST && DATA.english.lists[LIST.id] } };
+for (const [locale, translation] of Object.entries(DATA.translations)) if (locale !== LOCALE) compareLangs[locale] = { lang: translation.lang, notes: LIST && translation.lists[LIST.id] };
 const COMPARE_LOCALES = Object.keys(compareLangs).sort((a, b) => (b === PROJECT.source) - (a === PROJECT.source) || a.localeCompare(b));
 
 // The compare column, or "" when it is off or would repeat the English column.
@@ -658,7 +661,7 @@ function prettyId(id) {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-const sections = noteSections(DATA.workbook.lists[LIST.id]);
+const sections = LIST ? noteSections(DATA.workbook.lists[LIST.id]) : [];
 
 function sectionTitle(section) {
   if (section.part.shape === "lines") return local(section.part.label);
@@ -807,9 +810,12 @@ function buildRow(row) {
   } else {
     const text = el("span", "en-text");
     text.append(highlightPlaceholders(row.en));
-    row.enPreview = el("div", "preview");
-    row.enPreview.append(el("canvas"));
-    en.append(text, row.enPreview);
+    en.append(text);
+    if (HAS_FONTS) {
+      row.enPreview = el("div", "preview");
+      row.enPreview.append(el("canvas"));
+      en.append(row.enPreview);
+    }
   }
   row.enBox = en;
   node.append(en);
@@ -837,9 +843,13 @@ function buildRow(row) {
   area.addEventListener("focus", () => setCurrent(row));
   row.area = area;
   row.msg = el("div", "msg");
-  row.valuePreview = el("div", "preview");
-  row.valuePreview.append(el("canvas"));
-  edit.append(area, row.valuePreview, row.msg);
+  edit.append(area);
+  if (HAS_FONTS) {
+    row.valuePreview = el("div", "preview");
+    row.valuePreview.append(el("canvas"));
+    edit.append(row.valuePreview);
+  }
+  edit.append(row.msg);
   node.append(edit);
   if (row.changedBadge) {
     const was = el("div", "was");
@@ -895,7 +905,7 @@ function autosize(area) {
 }
 
 /* ---------- views ---------- */
-let view = settings.view;
+let view = LIST ? settings.view : "lang";
 let filter = settings.filter;
 // Sidebar selection: {top, sub}, sub null for the whole top group. A sub id can equal its top id (keys without a subgroup), so both are kept.
 let group = settings.group && typeof settings.group === "object" ? settings.group : null;
@@ -1124,13 +1134,14 @@ function notesTotal() {
 
 function updateCounts() {
   const lang = langDone();
-  const notes = notesDone();
-  const notesAll = notesTotal();
   $("#bar-lang").style.width = (lang * 100) / keys.length + "%";
   $("#num-lang").textContent = `${lang}/${keys.length}  ${Math.round((lang * 100) / keys.length)}%`;
+  $("#tab-lang-count").textContent = `${lang}/${keys.length}`;
+  if (!LIST) return;
+  const notes = notesDone();
+  const notesAll = notesTotal();
   $("#bar-notes").style.width = (notes * 100) / notesAll + "%";
   $("#num-notes").textContent = `${notes}/${notesAll}  ${Math.round((notes * 100) / notesAll)}%`;
-  $("#tab-lang-count").textContent = `${lang}/${keys.length}`;
   $("#tab-notes-count").textContent = `${notes}/${notesAll}`;
 }
 
@@ -1177,7 +1188,7 @@ function markDirty() {
 async function writeWorkbooks() {
   const saving = snapshot();
   const stale = Object.keys(DATA.changed).filter((key) => !state.reviewed[key]);
-  await api("save", { lang: langBook(), lists: { [LIST.id]: notesBook() }, stale });
+  await api("save", { lang: langBook(), lists: LIST ? { [LIST.id]: notesBook() } : {}, stale });
   savedSnapshot = saving;
   markDirty();
 }
@@ -1185,7 +1196,7 @@ async function writeWorkbooks() {
 async function save() {
   try {
     await writeWorkbooks();
-    toast(t("toast.saved.title"), t("toast.saved.text", { files: `${LOCALE}.json, ${LOCALE}.${LIST.id}.json`, folder: DATA.workFolder }));
+    toast(t("toast.saved.title"), t("toast.saved.text", { files: LIST ? `${LOCALE}.json, ${LOCALE}.${LIST.id}.json` : `${LOCALE}.json`, folder: DATA.workFolder }));
   } catch (error) {
     failed(error);
   }
@@ -1229,7 +1240,8 @@ async function buildPack() {
     const built = await api("build", {});
     if (built.problems) toast(t("toast.blocked.title"), built.problems.map((problem) => problem.text).join("\n"), "alert", 10000);
     else if (built.empty) toast(t("toast.empty.title"), t("toast.empty.text"), "info");
-    else toast(built.name, t("toast.built.text", { keys: built.keys, lines: built.lines, list: local(LIST.label), folder: DATA.workFolder }), "package", 8000);
+    else if (LIST) toast(built.name, t("toast.built.text", { keys: built.keys, lines: built.lines, list: local(LIST.label), folder: DATA.workFolder }), "package", 8000);
+    else toast(built.name, t("toast.built.textLang", { keys: built.keys, folder: DATA.workFolder }), "package", 8000);
   } catch (error) {
     failed(error);
   }
@@ -1305,7 +1317,7 @@ function icon(name) {
 // Screen pixels per font unit; with it every sheet of the project maps to whole pixels.
 const PIXEL = 2;
 const glyphFonts = {};
-let modFont = settings.modFont;
+let modFont = HAS_FONTS && settings.modFont;
 let langTypeface = PROJECT.lang.fonts.includes(settings.typeface) ? settings.typeface : PROJECT.lang.fonts[0];
 
 // Builds glyph tables the way Minecraft reads bitmap providers: first provider wins, width from the rightmost opaque column.
@@ -1472,6 +1484,7 @@ function paintEnglish(row, width) {
 
 function paintValue(row, width) {
   const value = rowValue(row) || "";
+  if (!row.valuePreview) return;
   row.valuePreview.hidden = !modFont || !value;
   if (row.valuePreview.hidden) return;
   const key = paintKey(row, width) + "|" + value;
@@ -1506,7 +1519,7 @@ function applyTexts() {
   for (const node of document.querySelectorAll("[data-i18n-placeholder]")) node.placeholder = t(node.dataset.i18nPlaceholder);
   for (const node of document.querySelectorAll("[data-i18n-title]")) node.title = t(node.dataset.i18nTitle);
   for (const node of document.querySelectorAll("[data-i18n-aria-label]")) node.setAttribute("aria-label", t(node.dataset.i18nAriaLabel));
-  for (const node of document.querySelectorAll(".list-label")) node.textContent = local(LIST.label);
+  if (LIST) for (const node of document.querySelectorAll(".list-label")) node.textContent = local(LIST.label);
   $("#ui-lang").value = uiLang;
   $("#project-name").textContent = local(PROJECT.name);
   $("#locale-name").textContent = localeName(LOCALE);
@@ -1537,6 +1550,7 @@ function setUiLang(next) {
 }
 
 function glyphNote() {
+  if (!HAS_FONTS) return;
   const extra = Array.from(LANG_FONT).filter((char) => char > "~").length;
   $("#glyph-text").textContent = t("glyph.note", { count: extra });
 }
@@ -1631,7 +1645,7 @@ function switchView(next) {
 function showView() {
   $("#tab-lang").setAttribute("aria-selected", String(view === "lang"));
   $("#tab-notes").setAttribute("aria-selected", String(view === "notes"));
-  $("#typeface").hidden = view !== "lang";
+  $("#typeface").hidden = view !== "lang" || !HAS_FONTS;
 }
 
 async function init() {
@@ -1645,6 +1659,10 @@ async function init() {
   showNotice();
   showView();
   $("#mod-font").setAttribute("aria-pressed", String(modFont));
+  $("#mod-font").hidden = !HAS_FONTS;
+  $("#tab-notes").hidden = !LIST;
+  for (const node of document.querySelectorAll("#label-notes, #track-notes, #num-notes")) node.hidden = !LIST;
+  for (const node of document.querySelectorAll("#glyph-text, #glyph-cjk")) node.closest("div, label").hidden = !HAS_FONTS;
   const titleFace = new FontFace("project-title", `url(${kitUrl(PROJECT.fonts[PROJECT.titleFont].file)})`);
   document.fonts.add(titleFace);
   await Promise.all([loadGlyphFonts(), titleFace.load()]);
