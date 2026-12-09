@@ -1,0 +1,1711 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="">
+<title>Fallen Translate</title>
+<style>
+:root {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #f5f5f5;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a1a1a1;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --primary-hover: #262626;
+  --secondary: #f5f5f5;
+  --sidebar: #fafafa;
+  --destructive: #e40014;
+  --warning: #e17100;
+  --success: #009966;
+  --info: #155dfc;
+  --radius: .625rem;
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, .05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #171717;
+  --popover: #171717;
+  --muted: #262626;
+  --muted-foreground: #a1a1a1;
+  --accent: #262626;
+  --border: #ffffff1a;
+  --input: #ffffff26;
+  --ring: #737373;
+  --primary: #e5e5e5;
+  --primary-foreground: #171717;
+  --primary-hover: #fafafa;
+  --secondary: #262626;
+  --sidebar: #171717;
+  --destructive: #ff6568;
+  --warning: #f99c00;
+  --success: #00d294;
+  --info: #3080ff;
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, .3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, .5), 0 4px 6px -4px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font: 14px/1.5 "Noto Sans", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, select, input, textarea { font: inherit; color: inherit; }
+code, kbd, .mono { font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: none; }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; white-space: nowrap;
+  border-radius: calc(var(--radius) - 2px); border: 1px solid transparent; background: none; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: background-color .15s, color .15s, box-shadow .15s;
+}
+.btn:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); border-color: var(--ring); }
+.btn.default { background: var(--primary); color: var(--primary-foreground); box-shadow: var(--shadow-xs); }
+.btn.default:hover { background: var(--primary-hover); }
+.btn.outline { border-color: var(--input); background: var(--background); box-shadow: var(--shadow-xs); }
+:root[data-theme="dark"] .btn.outline { background: color-mix(in srgb, var(--input) 30%, transparent); }
+.btn.outline:hover, .btn.ghost:hover { background: var(--accent); }
+.btn.icon { width: 36px; padding: 0; }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
+.btn[hidden], .alert[hidden] { display: none; }
+.btn.sm { height: 32px; padding: 0 10px; gap: 6px; }
+.btn .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); display: none; }
+.btn.dirty .dot { display: inline-block; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 13px; font-weight: 500; }
+.linkbtn:hover { color: var(--info); }
+
+/* inputs */
+.input, select, textarea {
+  border: 1px solid var(--input); background: transparent; border-radius: calc(var(--radius) - 2px); box-shadow: var(--shadow-xs);
+  transition: border-color .15s, box-shadow .15s;
+}
+:root[data-theme="dark"] .input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { background: color-mix(in srgb, var(--input) 30%, transparent); }
+.input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+select { height: 36px; padding: 0 8px; field-sizing: content; }
+select option { background: var(--popover); color: var(--foreground); }
+textarea::placeholder, .input::placeholder { color: var(--muted-foreground); }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; }
+.sidebar {
+  background: var(--sidebar); border-right: 1px solid var(--border); position: sticky; top: 0; height: 100vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 12px; padding: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 8px; }
+.brand img { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+.brand b { display: block; font: 22px/1.1 "project-title", "Noto Sans", sans-serif; }
+.brand span { font-size: 12px; color: var(--muted-foreground); }
+.search-box { position: relative; }
+.search-box svg { position: absolute; left: 10px; top: 10px; color: var(--muted-foreground); }
+.search-box .input { width: 100%; height: 36px; padding: 0 10px 0 34px; }
+.side-label { font-size: 12px; font-weight: 500; color: var(--muted-foreground); padding: 0 8px; margin-bottom: -6px; }
+.menu { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.chipbtn, .group {
+  width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: left; cursor: pointer;
+  border-radius: calc(var(--radius) - 2px); padding: 0 8px; min-height: 32px; font-size: 14px;
+}
+.chipbtn:hover, .group:hover { background: var(--accent); }
+.chipbtn[aria-pressed="true"], .group[aria-current="true"] { background: var(--accent); font-weight: 500; }
+.chipbtn:focus-visible, .group:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
+.chipbtn svg { color: var(--muted-foreground); }
+.chipbtn .label { flex: 1; }
+.chipbtn .n, .group .num { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.group { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; }
+.group .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group .name code { color: var(--muted-foreground); margin-left: 6px; font-size: 11px; }
+.group .bar { grid-column: 1 / -1; height: 2px; }
+.group.sub { padding-left: 22px; font-size: 13px; }
+.side-note { font-size: 12px; color: var(--muted-foreground); border-top: 1px solid var(--border); padding: 12px 8px 0; margin-top: auto; display: grid; gap: 8px; }
+.side-note label { display: flex; gap: 8px; align-items: center; color: var(--foreground); }
+.side-note input { accent-color: var(--foreground); }
+kbd { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; background: var(--muted); color: var(--muted-foreground); }
+
+/* top bar */
+.content { min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 10px 20px;
+  background: color-mix(in srgb, var(--background) 85%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+.title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.title h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; line-height: 18px; border-radius: 6px; padding: 0 7px; border: 1px solid var(--border); white-space: nowrap; }
+.badge.secondary { background: var(--secondary); border-color: transparent; }
+.progress { display: grid; grid-template-columns: auto minmax(80px, 140px) auto; gap: 2px 10px; align-items: center; font-size: 12px; color: var(--muted-foreground); }
+.bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 12%, transparent); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--foreground); border-radius: 999px; transition: width .25s; }
+.progress .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+details.dropdown { position: relative; }
+details.dropdown > summary { list-style: none; }
+details.dropdown > summary::-webkit-details-marker { display: none; }
+details.dropdown .pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; display: grid; gap: 2px; padding: 4px;
+  background: var(--popover); border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); box-shadow: var(--shadow-lg);
+}
+details.dropdown .pop button { display: grid; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+details.dropdown .pop button:hover { background: var(--accent); }
+details.dropdown .pop small { color: var(--muted-foreground); font-size: 12px; }
+
+.wordmark { display: flex; align-items: center; gap: 8px; padding: 2px 6px; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+.narrow { display: none; }
+.sources { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted-foreground); padding: 0 2px; }
+.sources > span:first-child { display: inline-flex; }
+.sources-text { flex: 1; min-width: 200px; }
+.sources a { color: var(--foreground); font-weight: 500; text-decoration: none; }
+.sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sources.offline > span:first-child { color: var(--warning); }
+.badge.warn { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); border-color: transparent; }
+.sources:not(.offline) .badge.warn { display: none; }
+.pop.files { min-width: 380px; padding: 6px; }
+.pop.files div { display: grid; padding: 5px 8px; border-radius: 4px; }
+.pop.files code { color: var(--foreground); overflow-wrap: anywhere; }
+.pop.files small { color: var(--muted-foreground); font-size: 12px; }
+
+/* page */
+.page { padding: 16px 20px 32px; display: grid; gap: 14px; align-content: start; }
+.alert { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 10px 14px; font-size: 13px; }
+.alert svg { margin-top: 2px; color: var(--info); }
+.alert .text { flex: 1; color: var(--muted-foreground); }
+.alert .text b { color: var(--foreground); font-weight: 600; }
+.alert ul { margin: 4px 0 0; padding-left: 18px; }
+.alert li { overflow-wrap: anywhere; }
+.title h1 { cursor: pointer; }
+dialog.locale { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); padding: 20px; width: min(460px, calc(100vw - 32px)); }
+dialog.locale::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog.locale h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+dialog.locale p { margin: 0 0 14px; color: var(--muted-foreground); font-size: 13px; }
+dialog.locale .input { width: 100%; box-sizing: border-box; }
+dialog.locale .name { min-height: 20px; margin: 6px 0 12px; font-size: 13px; color: var(--muted-foreground); }
+dialog.locale .name.bad { color: var(--destructive); }
+dialog.locale .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; font-size: 13px; color: var(--muted-foreground); }
+dialog.locale .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.closed { display: grid; place-content: center; min-height: 100vh; text-align: center; gap: 6px; color: var(--muted-foreground); }
+.closed b { color: var(--foreground); font-size: 16px; }
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius); background: var(--muted); }
+.tab { border: 1px solid transparent; background: none; height: 30px; padding: 0 12px; border-radius: calc(var(--radius) - 3px); cursor: pointer; font-weight: 500; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; }
+.tab[aria-selected="true"] { background: var(--background); color: var(--foreground); box-shadow: var(--shadow-xs); }
+:root[data-theme="dark"] .tab[aria-selected="true"] { background: color-mix(in srgb, var(--input) 30%, transparent); border-color: var(--input); }
+.tab .count { font-weight: 400; font-size: 12px; color: var(--muted-foreground); }
+.toolbar .progress { margin-left: auto; }
+
+/* list */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-xs); overflow: clip; }
+.listhead {
+  display: grid; gap: 16px; padding: 8px 16px; font-size: 12px; font-weight: 500; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border); position: sticky; top: var(--header-height, 57px); background: var(--card); z-index: 5;
+}
+.row { display: grid; gap: 4px 16px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: 0; }
+.cols3 .listhead, .cols3 .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+.cols2 .listhead, .cols2 .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.cols2 .cmp { display: none; }
+.row.current { background: color-mix(in srgb, var(--foreground) 3%, transparent); box-shadow: inset 2px 0 0 var(--foreground); }
+.row .key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; color: var(--muted-foreground); }
+.row .key code { overflow-wrap: anywhere; font-size: 11.5px; }
+.en, .cmp { overflow-wrap: anywhere; padding-top: 6px; }
+.cmp { color: var(--muted-foreground); }
+.cmp.missing { font-style: italic; opacity: .7; }
+.ph { display: inline-block; font: 11.5px/1.4 ui-monospace, monospace; background: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin: 0 1px; color: var(--foreground); white-space: nowrap; }
+.ph.bad { background: color-mix(in srgb, var(--destructive) 15%, transparent); border-color: color-mix(in srgb, var(--destructive) 40%, transparent); color: var(--destructive); }
+.empty-en { color: var(--muted-foreground); font-style: italic; }
+.edit { min-width: 0; }
+textarea { width: 100%; resize: none; overflow: hidden; display: block; field-sizing: content; min-height: 36px; padding: 7px 10px; line-height: 1.45; font-size: 14px; }
+.row.s-error textarea { border-color: var(--destructive); }
+.row.s-error textarea:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 25%, transparent); }
+.row.s-hint textarea { border-color: color-mix(in srgb, var(--warning) 60%, transparent); }
+.msg { font-size: 12.5px; margin-top: 6px; display: grid; gap: 4px; }
+.msg:empty { display: none; }
+.msg > div { display: flex; gap: 6px; align-items: flex-start; }
+.msg > div > svg { width: 14px; height: 14px; margin-top: 2px; }
+.msg .error { color: var(--destructive); }
+.msg .hint { color: var(--warning); }
+.msg .glyph { color: var(--muted-foreground); }
+.msg .glyph mark { background: color-mix(in srgb, var(--destructive) 18%, transparent); color: var(--destructive); border-bottom: 2px solid var(--destructive); padding: 0 1px; }
+.badge.state { border: 0; padding: 0 6px; }
+.badge.state:empty { display: none; }
+.badge.state.ok { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.badge.state.error { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 12%, transparent); }
+.badge.state.hint { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+.badge.changed { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); border-color: color-mix(in srgb, var(--info) 35%, transparent); cursor: pointer; }
+.was { grid-column: 1 / -1; font-size: 13px; border: 1px dashed color-mix(in srgb, var(--info) 45%, transparent); background: color-mix(in srgb, var(--info) 6%, transparent); border-radius: calc(var(--radius) - 2px); padding: 6px 10px; display: none; }
+.row.show-was .was { display: block; }
+.was del { color: var(--muted-foreground); }
+.nothing { padding: 40px 16px; text-align: center; color: var(--muted-foreground); }
+
+.preview { display: none; background: var(--muted); border-radius: calc(var(--radius) - 4px); padding: 6px 8px; max-width: 100%; line-height: 0; }
+.preview canvas { display: block; image-rendering: pixelated; }
+.mod-font .preview:not([hidden]) { display: inline-block; }
+.mod-font .en .en-text { display: none; }
+.edit .preview { margin-top: 6px; }
+#mod-font[aria-pressed="true"] { background: var(--accent); border-color: var(--ring); }
+body:not(.mod-font) #typeface { display: none; }
+
+/* notes */
+#main.notes { background: none; border: 0; box-shadow: none; overflow: visible; display: grid; gap: 14px; }
+.section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-xs); }
+.section-head { padding: 14px 16px 10px; display: grid; gap: 6px; border-bottom: 1px solid var(--border); }
+.section-head h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.section-head h2 .num { font-size: 12px; font-weight: 500; color: var(--muted-foreground); background: var(--secondary); border-radius: 6px; padding: 0 7px; }
+.group-rule { font-size: 12.5px; color: var(--muted-foreground); }
+.ids { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; color: var(--muted-foreground); }
+.ids code { background: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--foreground); user-select: all; }
+.ru-notes { font-size: 12.5px; color: var(--muted-foreground); }
+.ru-notes summary { cursor: pointer; }
+.ru-notes p { margin: 4px 0 0; }
+.notes-rows .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) !important; padding: 8px 16px; }
+.notes-rows .row .en { padding-top: 7px; }
+.notes-rows .row .key { display: none; }
+
+/* sonner-like toast */
+.toast {
+  position: fixed; right: 20px; bottom: 20px; width: min(380px, calc(100vw - 40px)); z-index: 50; pointer-events: none;
+  display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; font-size: 13px;
+  background: var(--popover); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  opacity: 0; transform: translateY(12px); transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast svg { margin-top: 1px; }
+.toast b { display: block; font-weight: 600; margin-bottom: 2px; }
+.toast span { color: var(--muted-foreground); white-space: pre-line; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .wide, .wordmark { display: none; }
+  .narrow { display: inline; }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); flex-flow: row wrap; align-items: center; gap: 10px 12px; }
+  .search-box { flex: 1; }
+  .brand { padding: 0; }
+  .brand div { display: none; }
+  .side-label, .side-note { display: none; }
+  #filters { width: 100%; display: flex; flex-wrap: wrap; gap: 4px; }
+  #filters .chipbtn { width: auto; border: 1px solid var(--border); min-height: 30px; }
+  .groups { width: 100%; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+  .groups .group { width: auto; display: flex; white-space: nowrap; border: 1px solid var(--border); padding: 4px 8px; }
+  .groups .group .name { overflow: visible; }
+  .groups .group.sub, .groups .group .bar { display: none; }
+  .topbar { padding: 10px 14px; }
+  .page { padding: 14px; }
+}
+@media (max-width: 860px) {
+  .cols3 .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cols3 .row .edit { grid-column: 1 / -1; }
+  .cols3 .listhead { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="wordmark"><svg class="i" data-icon="languages"></svg>Fallen Translate</div>
+    <div class="brand">
+      <img id="project-icon" alt="">
+      <div><b id="project-name"></b><span id="project-repo"></span></div>
+    </div>
+    <label class="search-box"><svg class="i" data-icon="search"></svg><input class="input" id="search" type="search" data-i18n-placeholder="search.placeholder" data-i18n-title="search.title" autocomplete="off"></label>
+    <ul class="menu" id="filters">
+      <li><button class="chipbtn" data-filter="all" aria-pressed="true"><svg class="i" data-icon="list"></svg><span class="label" data-i18n="filter.all"></span><span class="n"></span></button></li>
+      <li><button class="chipbtn" data-filter="untranslated" aria-pressed="false"><svg class="i" data-icon="dashed"></svg><span class="label" data-i18n="filter.untranslated"></span><span class="n"></span></button></li>
+      <li><button class="chipbtn" data-filter="problems" aria-pressed="false"><svg class="i" data-icon="alert"></svg><span class="label" data-i18n="filter.problems"></span><span class="n"></span></button></li>
+      <li><button class="chipbtn" data-filter="changed" aria-pressed="false"><svg class="i" data-icon="history"></svg><span class="label" data-i18n="filter.changed"></span><span class="n"></span></button></li>
+    </ul>
+    <div class="side-label" data-i18n="sidebar.sections"></div>
+    <ul class="groups" id="groups"></ul>
+    <div class="side-note">
+      <div id="glyph-text"></div>
+      <label><input type="checkbox" id="glyph-cjk"> <span data-i18n="glyph.cjk"></span></label>
+      <div id="keys-help"></div>
+    </div>
+  </aside>
+  <div class="content">
+    <header class="topbar" id="header">
+      <div class="title">
+        <h1 id="locale-name" data-i18n-title="locale.change"></h1>
+        <span class="badge secondary mono" id="locale-code"></span>
+      </div>
+      <div class="actions">
+        <select id="compare" data-i18n-title="compare.title"></select>
+        <select id="ui-lang" data-i18n-title="uiLang.title"></select>
+        <button class="btn outline" id="mod-font" data-i18n-title="modFont.title"><svg class="i" data-icon="type"></svg><span class="wide" data-i18n="modFont"></span></button>
+        <button class="btn outline icon" id="theme"></button>
+        <button class="btn outline" id="save" data-i18n-title="save.title"><svg class="i" data-icon="save"></svg><span data-i18n="save"></span><span class="dot"></span></button>
+        <button class="btn outline icon" id="folder" data-i18n-title="folder.title"><svg class="i" data-icon="folder"></svg></button>
+        <button class="btn default" id="build" data-i18n-title="build.long"><svg class="i" data-icon="package"></svg><span class="wide" data-i18n="build.long"></span><span class="narrow" data-i18n="build.short"></span></button>
+        <button class="btn outline icon" id="quit" data-i18n-title="quit.title"><svg class="i" data-icon="power"></svg></button>
+      </div>
+    </header>
+    <div class="page">
+      <div class="alert" id="notice" hidden>
+        <svg class="i" data-icon="alert"></svg>
+        <div class="text" id="notice-text"></div>
+      </div>
+      <div class="sources" id="sources">
+        <span id="sources-icon"></span>
+        <span class="badge warn" id="sources-offline" data-i18n="sources.offlineBadge"></span>
+        <span class="sources-text"><span data-i18n="sources.label"></span> <a id="sources-repo" target="_blank" rel="noreferrer"></a> <span id="sources-state"></span></span>
+        <details class="dropdown" id="files-menu">
+          <summary class="btn ghost sm"><svg class="i" data-icon="files"></svg><span data-i18n="sources.files"></span></summary>
+          <div class="pop files" id="files-list"></div>
+        </details>
+        <button class="btn outline sm" id="refresh"><svg class="i" data-icon="refresh"></svg><span data-i18n="sources.refresh"></span></button>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tab-lang" aria-selected="true"><span data-i18n="tab.lang"></span><span class="count" id="tab-lang-count"></span></button>
+          <button class="tab" role="tab" id="tab-notes" aria-selected="false"><span class="list-label"></span><span class="count" id="tab-notes-count"></span></button>
+        </div>
+        <select id="typeface" data-i18n-title="typeface.title"></select>
+        <div class="progress" data-i18n-aria-label="progress">
+          <span data-i18n="tab.lang"></span><div class="bar"><i id="bar-lang"></i></div><span class="num" id="num-lang"></span>
+          <span class="list-label"></span><div class="bar"><i id="bar-notes"></i></div><span class="num" id="num-notes"></span>
+        </div>
+      </div>
+      <main id="main" class="card"></main>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<dialog class="locale" id="locale-dialog">
+  <form method="dialog">
+    <h2 data-i18n="locale.title"></h2>
+    <p data-i18n="locale.text"></p>
+    <input class="input" id="locale-input" list="locale-options" autocomplete="off" spellcheck="false" data-i18n-placeholder="locale.placeholder">
+    <datalist id="locale-options"></datalist>
+    <div class="name" id="locale-preview"></div>
+    <div class="chips" id="locale-existing"></div>
+    <div class="buttons">
+      <button class="btn outline" type="button" id="locale-cancel" data-i18n="locale.cancel"></button>
+      <button class="btn default" type="submit" id="locale-start" data-i18n="locale.start"></button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+const TOKEN = new URLSearchParams(location.search).get("t");
+
+async function api(path, body) {
+  const options = body === undefined ? { headers: { "X-Token": TOKEN } } : { method: "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const response = await fetch("/api/" + path, options);
+  const value = await response.json();
+  if (!response.ok) throw new Error(value.error);
+  return value;
+}
+
+const kitUrl = (path) => `/kit/${path}?t=${TOKEN}`;
+let DATA;
+try {
+  DATA = await api("state");
+} catch (error) {
+  document.body.replaceChildren(Object.assign(document.createElement("pre"), { textContent: error.message }));
+  throw error;
+}
+const PROJECT = DATA.project;
+const LIST = PROJECT.phraseLists[0];
+const LOCALE = DATA.locale;
+// Provider JSON of every bitmap font, by kit path.
+const fontFiles = {};
+await Promise.all(Object.values(PROJECT.fonts).filter((font) => font.file.endsWith(".json")).map(async (font) => {
+  fontFiles[font.file] = await (await fetch(kitUrl(font.file))).json();
+}));
+
+// Every choice the user makes in the interface, kept in settings.json next to the binary.
+const settings = { theme: "dark", compare: PROJECT.compareDefault, modFont: true, typeface: PROJECT.lang.fonts[0], view: "lang", filter: "all", group: null, compareNotesOpen: false, ...DATA.settings };
+let settingsTimer;
+// Bursts of changes, like typing in the search, end in one write.
+function saveSettings() {
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(() => api("settings", settings).catch(failed), 300);
+}
+const SAME_AS_ENGLISH = new Set(PROJECT.lang.sameAsEnglish);
+const LANG_FONT = sharedChars(PROJECT.lang.fonts);
+const NOTES_FONT = sharedChars(LIST.fonts);
+
+// Characters every listed font draws, read from the provider JSON.
+function sharedChars(fontIds) {
+  const sets = fontIds.map((id) => {
+    const chars = new Set();
+    for (const provider of fontFiles[PROJECT.fonts[id].file].providers) {
+      if (provider.type === "space") for (const char of Object.keys(provider.advances)) chars.add(char);
+      if (provider.type === "bitmap") for (const row of provider.chars) for (const char of row) if (char !== "\0") chars.add(char);
+    }
+    return chars;
+  });
+  return sets.reduce((shared, next) => new Set(Array.from(shared).filter((char) => next.has(char))));
+}
+
+/* ---------- interface language ---------- */
+// Every ui/<code>.json of the archive is a language; keys a file lacks come from en.json.
+let uiLang = DATA.ui[settings.ui] ? settings.ui : Object.keys(DATA.ui).find((code) => navigator.language.toLowerCase().startsWith(code)) ?? "en";
+
+function t(key, params = {}) {
+  return (DATA.ui[uiLang].strings[key] ?? DATA.ui.en.strings[key]).replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match);
+}
+
+// Project texts carry one value per interface language.
+const local = (texts) => texts[uiLang] ?? texts.en;
+// Language name, with the region only when it is not the language's usual one (pt_br reads "Portuguese", en_gb "British English").
+function localeName(locale) {
+  // Codes like sah_sah or lol_us are not valid BCP 47 tags; they keep their code.
+  try {
+    const tag = new Intl.Locale(locale.replace("_", "-"));
+    const usual = new Intl.Locale(tag.language).maximize().region === tag.region;
+    const name = new Intl.DisplayNames([uiLang], { type: "language" }).of(usual ? tag.language : tag.toString());
+    return name.charAt(0).toLocaleUpperCase(uiLang) + name.slice(1);
+  } catch {
+    return locale;
+  }
+}
+
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
+const NOT_DRAWN = /[\p{Cc}\p{Cf}\p{Co}]/u;
+
+const $ = (selector) => document.querySelector(selector);
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+/* ---------- target language ---------- */
+// Minecraft's own language codes; any other code of the same shape is accepted too.
+const MINECRAFT_LOCALES = "af_za ar_sa ast_es az_az ba_ru bar be_by be_latn bg_bg br_fr brb bs_ba ca_es cs_cz cy_gb da_dk de_at de_ch de_de el_gr en_au en_ca en_gb en_nz en_pt en_ud enp enws eo_uy es_ar es_cl es_ec es_es es_mx es_uy es_ve esan et_ee eu_es fa_ir fi_fi fil_ph fo_fo fr_ca fr_fr fra_de fur_it fy_nl ga_ie gd_gb gl_es haw_us he_il hi_in hn_no hr_hr hu_hu hy_am id_id ig_ng io_en is_is isv it_it ja_jp jbo_en ka_ge kk_kz kn_in ko_kr ksh kw_gb ky_kg la_la lb_lu li_li lmo lo_la lol_us lt_lt lv_lv lzh mk_mk mn_mn ms_my mt_mt nah nds_de nl_be nl_nl nn_no no_no oc_fr ovd pl_pl pls pt_br pt_pt qya_aa ro_ro rpr ru_ru ry_ua sah_sah se_no sk_sk sl_si so_so sq_al sr_cs sr_sp sv_se sxu szl ta_in th_th tl_ph tlh_aa tok tr_tr tt_ru uk_ua val_es vec_it vi_vn vp_vl yi_de yo_ng zh_cn zh_hk zh_tw zlm_arab".split(" ");
+// The shape the tool accepts, see locale_code in main.rs.
+const LOCALE_CODE = /^[a-z]{2,4}(_[a-z]{2,4})?$/;
+
+// Asks for the target language, then reloads the editor with it. Without a chosen language there is nothing to cancel to.
+function pickLocale() {
+  const dialog = $("#locale-dialog");
+  const input = $("#locale-input");
+  for (const node of dialog.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+  input.placeholder = t("locale.placeholder");
+  $("#locale-options").replaceChildren(...MINECRAFT_LOCALES.filter((code) => code !== PROJECT.source).map((code) => new Option(localeName(code), code)));
+  const existing = Object.keys(DATA.translations).sort();
+  $("#locale-existing").replaceChildren(...(existing.length ? [t("locale.existing")] : []), ...existing.map((code) => existingLocaleChip(code, input, preview)));
+  function preview() {
+    const code = input.value.trim().toLowerCase();
+    const valid = LOCALE_CODE.test(code) && code !== PROJECT.source;
+    $("#locale-preview").textContent = !code ? "" : valid ? localeName(code) : t("locale.invalid");
+    $("#locale-preview").classList.toggle("bad", !!code && !valid);
+    $("#locale-start").disabled = !valid;
+    return valid ? code : null;
+  }
+  input.value = LOCALE ?? "";
+  preview();
+  input.oninput = preview;
+  $("#locale-cancel").hidden = !LOCALE;
+  $("#locale-cancel").onclick = () => dialog.close();
+  dialog.oncancel = (event) => {
+    if (!LOCALE) event.preventDefault();
+  };
+  dialog.onsubmit = (event) => {
+    event.preventDefault();
+    const code = preview();
+    if (code) switchLocale(code);
+  };
+  dialog.showModal();
+  input.focus();
+}
+
+function existingLocaleChip(code, input, preview) {
+  const chip = el("button", "btn outline sm mono", code);
+  chip.type = "button";
+  chip.title = localeName(code);
+  chip.addEventListener("click", () => {
+    input.value = code;
+    preview();
+    input.focus();
+  });
+  return chip;
+}
+
+async function switchLocale(code) {
+  try {
+    if (LOCALE) await saveIfDirty();
+    await api("locale", { locale: code });
+    location.reload();
+  } catch (error) {
+    $("#locale-preview").textContent = error.message;
+    $("#locale-preview").classList.add("bad");
+  }
+}
+
+if (!LOCALE) {
+  pickLocale();
+  // The page reloads once a language is chosen.
+  await new Promise(() => {});
+}
+
+/* ---------- placeholder rules, ported from the tool ---------- */
+const PLACEHOLDER = /%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])/g;
+
+function placeholderMatches(text) {
+  return Array.from(text.matchAll(PLACEHOLDER), (match) => ({ start: match.index, end: match.index + match[0].length, raw: match[0], index: match[1], conversion: match[2] }));
+}
+
+// Sorted argument index + conversion; %s takes the next index, %2$s names one, %% and %n take none.
+function placeholderSet(text) {
+  let implicit = 0;
+  return placeholderMatches(text)
+      .filter((match) => match.conversion !== "%" && match.conversion !== "n")
+      .map((match) => [match.index === undefined ? ++implicit : Number(match.index), match.conversion.toLowerCase()])
+      .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))
+      .map(([index, conversion]) => index + conversion)
+      .join(" ");
+}
+
+function formatOnly(text) {
+  let rest = "";
+  let from = 0;
+  for (const match of placeholderMatches(text)) {
+    rest += text.slice(from, match.start);
+    from = match.end;
+  }
+  rest += text.slice(from);
+  return !/(?![0-9])[\p{L}\p{N}]/u.test(rest);
+}
+
+function langTranslated(key, english, value) {
+  if (!value) return english === "";
+  return value !== english || SAME_AS_ENGLISH.has(key) || formatOnly(english);
+}
+
+function missingGlyphs(text, font) {
+  const flagCjk = $("#glyph-cjk").checked;
+  const missing = new Set();
+  for (const char of text) {
+    if (font.has(char) || NOT_DRAWN.test(char) || (!flagCjk && CJK.test(char))) continue;
+    missing.add(char);
+  }
+  return missing;
+}
+
+/* ---------- model ---------- */
+const english = DATA.english.lang;
+const keys = Object.keys(DATA.workbook.lang);
+// Locale of a downloaded repo file, read back through the file patterns the project declares.
+function fileLocale(path) {
+  for (const pattern of [PROJECT.lang.path, ...PROJECT.phraseLists.map((list) => list.path)]) {
+    const [before, after] = pattern.split("{locale}");
+    if (path.startsWith(before) && path.endsWith(after)) return path.slice(before.length, path.length - after.length);
+  }
+  return null;
+}
+
+// Every language the repo has but the one being translated, the source first.
+const compareLangs = { [PROJECT.source]: { lang: english, notes: DATA.english.lists[LIST.id] } };
+for (const [locale, translation] of Object.entries(DATA.translations)) if (locale !== LOCALE) compareLangs[locale] = { lang: translation.lang, notes: translation.lists[LIST.id] };
+const COMPARE_LOCALES = Object.keys(compareLangs).sort((a, b) => (b === PROJECT.source) - (a === PROJECT.source) || a.localeCompare(b));
+
+// The compare column, or "" when it is off or would repeat the English column.
+function compareLocale() {
+  return settings.compare !== PROJECT.source && compareLangs[settings.compare] ? settings.compare : "";
+}
+
+const partOf = (key) => LIST.parts.find((part) => part.key === key);
+
+// Sections of a phrase list file by the shapes its parts declare, with the line arrays as the file holds them.
+function listSections(book) {
+  const sections = [];
+  for (const [key, value] of Object.entries(book)) {
+    const part = partOf(key);
+    if (!part) continue;
+    if (part.shape === "lines") {
+      sections.push({ id: key, part, ids: [], lines: value });
+    } else if (part.shape === "named") {
+      for (const [name, lines] of Object.entries(value)) sections.push({ id: `${key}:${name}`, part, name, ids: [[part.idLabel ?? key, name]], lines });
+    } else {
+      for (const group of value) sections.push({ id: `${key}:${group[part.matchKey].join(",")}`, part, name: group[part.matchKey].map(prettyId).join(", "), ids: group[part.matchKey].map((id) => ["", id]), lines: group[part.linesKey] });
+    }
+  }
+  return sections;
+}
+
+function noteSections(book) {
+  return listSections(book).map(({ lines, ...section }) => ({ ...section, pairs: lines }));
+}
+
+function rawNoteSections(book) {
+  return Object.fromEntries(listSections(book).map((section) => [section.id, section.lines]));
+}
+
+function prettyId(id) {
+  const name = id.replace(/^#/, "").replace(/^[^:]+:/, "").replace(/^is_/, "").replace(/^the_/, "the ").replace(/_/g, " ");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const sections = noteSections(DATA.workbook.lists[LIST.id]);
+
+function sectionTitle(section) {
+  if (section.part.shape === "lines") return local(section.part.label);
+  if (section.part.title) return local(section.part.title).replace("{id}", section.name);
+  return section.part.shape === "named" ? prettyId(section.name) : section.name;
+}
+
+function langGroup(key) {
+  const parts = key.split(".");
+  if (parts[1] !== PROJECT.modId) return [parts[0], parts[0] + "." + parts[1]];
+  return [parts[0], parts.length > 3 ? parts[0] + "." + parts[2] : parts[0]];
+}
+
+// state.lang: key -> text; state.notes: section id -> texts by line index; state.reviewed: keys whose English change was reviewed
+let state;
+let savedSnapshot;
+
+function emptyState() {
+  const notes = {};
+  for (const section of sections) notes[section.id] = section.pairs.map((pair) => pair[1]);
+  return { lang: Object.assign({}, DATA.workbook.lang), notes, reviewed: {} };
+}
+
+/* ---------- row checks ---------- */
+function langStatus(key) {
+  const en = english[key];
+  const value = state.lang[key];
+  const status = { kind: "empty", messages: [], changed: DATA.changed[key] !== undefined && !!value && !state.reviewed[key] };
+  if (en === "") {
+    status.kind = "ok";
+    return status;
+  }
+  if (!value) return status;
+  status.kind = "ok";
+  if (placeholderSet(value) !== placeholderSet(en)) {
+    status.kind = "error";
+    status.messages.push(["error", placeholderMessage(en, value)]);
+  } else if (value === en && !SAME_AS_ENGLISH.has(key) && !formatOnly(en)) {
+    status.kind = "hint";
+    status.messages.push(["hint", t("check.sameLang")]);
+  }
+  const missing = missingGlyphs(value, LANG_FONT);
+  if (missing.size) status.messages.push(["glyph", glyphMessage(value, missing)]);
+  status.glyphs = missing.size;
+  return status;
+}
+
+function noteStatus(section, index) {
+  const en = section.pairs[index][0];
+  const value = state.notes[section.id][index];
+  const status = { kind: "empty", messages: [], changed: false };
+  if (!value) return status;
+  status.kind = "ok";
+  if (value === en) {
+    status.kind = "hint";
+    status.messages.push(["hint", t("check.sameList")]);
+  }
+  const missing = missingGlyphs(value, NOTES_FONT);
+  if (missing.size) status.messages.push(["glyph", glyphMessage(value, missing)]);
+  status.glyphs = missing.size;
+  return status;
+}
+
+function placeholderMessage(en, value) {
+  const fragment = document.createDocumentFragment();
+  fragment.append(t("check.placeholders") + " ");
+  const expected = placeholderMatches(en).filter((match) => match.conversion !== "%");
+  if (!expected.length) fragment.append(t("check.none"));
+  for (const match of expected) fragment.append(el("span", "ph", match.raw), " ");
+  fragment.append(" " + t("check.found") + " ");
+  const found = placeholderMatches(value).filter((match) => match.conversion !== "%");
+  if (!found.length) fragment.append(t("check.none"));
+  const expectedSet = placeholderSet(en).split(" ");
+  let implicit = 0;
+  for (const match of found) {
+    const token = (match.index === undefined ? ++implicit : Number(match.index)) + match.conversion.toLowerCase();
+    fragment.append(el("span", expectedSet.includes(token) ? "ph" : "ph bad", match.raw), " ");
+  }
+  return fragment;
+}
+
+function glyphMessage(value, missing) {
+  const fragment = document.createDocumentFragment();
+  fragment.append(t("check.glyphs", { chars: Array.from(missing).join(" ") }) + " ");
+  for (const char of value) fragment.append(missing.has(char) ? el("mark", "", char) : char);
+  return fragment;
+}
+
+function highlightPlaceholders(text) {
+  const fragment = document.createDocumentFragment();
+  let from = 0;
+  for (const match of placeholderMatches(text)) {
+    fragment.append(text.slice(from, match.start), el("span", "ph", match.raw));
+    from = match.end;
+  }
+  fragment.append(text.slice(from));
+  return fragment;
+}
+
+/* ---------- rows ---------- */
+const langRows = keys.map((key) => ({ kind: "lang", key, en: english[key], group: langGroup(key) }));
+const noteRows = sections.flatMap((section) => section.pairs.map((pair, index) => ({ kind: "note", section, index, en: pair[0], key: section.id + "#" + index })));
+
+function rowValue(row) {
+  return row.kind === "lang" ? state.lang[row.key] : state.notes[row.section.id][row.index];
+}
+
+function setRowValue(row, value) {
+  if (row.kind === "lang") state.lang[row.key] = value;
+  else state.notes[row.section.id][row.index] = value;
+}
+
+function rowStatus(row) {
+  return row.kind === "lang" ? langStatus(row.key) : noteStatus(row.section, row.index);
+}
+
+function rowDone(row) {
+  const value = rowValue(row);
+  return row.kind === "lang" ? langTranslated(row.key, row.en, value) : !!value && value !== row.en;
+}
+
+function compareText(row) {
+  const compare = compareLangs[compareLocale()];
+  return compare && compare.lang ? compare.lang[row.key] : undefined;
+}
+
+function buildRow(row) {
+  row.enPainted = null;
+  row.valuePainted = null;
+  const node = el("div", "row");
+  const keyLine = el("div", "key");
+  keyLine.append(el("code", "", row.key));
+  row.stateBadge = el("span", "badge state");
+  keyLine.append(row.stateBadge);
+  if (DATA.changed[row.key] !== undefined) {
+    row.changedBadge = el("span", "badge changed", t("changed.badge"));
+    row.changedBadge.title = t("changed.tooltip");
+    row.changedBadge.tabIndex = 0;
+    row.changedBadge.addEventListener("click", () => node.classList.toggle("show-was"));
+    keyLine.append(row.changedBadge);
+  }
+  node.append(keyLine);
+  const en = el("div", "en");
+  if (row.en === "") {
+    en.append(el("span", "empty-en", t("row.emptyEnglish")));
+  } else {
+    const text = el("span", "en-text");
+    text.append(highlightPlaceholders(row.en));
+    row.enPreview = el("div", "preview");
+    row.enPreview.append(el("canvas"));
+    en.append(text, row.enPreview);
+  }
+  row.enBox = en;
+  node.append(en);
+  if (row.kind === "lang") {
+    row.cmp = el("div", "cmp");
+    node.append(row.cmp);
+  }
+  const edit = el("div", "edit");
+  const area = el("textarea");
+  area.rows = 1;
+  area.spellcheck = false;
+  area.placeholder = row.en === "" ? "" : t(row.kind === "lang" ? "row.placeholder.lang" : "row.placeholder.list");
+  area.value = rowValue(row) || "";
+  area.setAttribute("aria-label", t("row.aria", { key: row.key }));
+  area.addEventListener("input", () => {
+    setRowValue(row, area.value);
+    if (row.changedBadge) state.reviewed[row.key] = true;
+    autosize(area);
+    refreshRow(row);
+    paintValue(row, previewWidths().value);
+    markDirty();
+    scheduleCounts();
+  });
+  area.addEventListener("keydown", (event) => onRowKey(event, row));
+  area.addEventListener("focus", () => setCurrent(row));
+  row.area = area;
+  row.msg = el("div", "msg");
+  row.valuePreview = el("div", "preview");
+  row.valuePreview.append(el("canvas"));
+  edit.append(area, row.valuePreview, row.msg);
+  node.append(edit);
+  if (row.changedBadge) {
+    const was = el("div", "was");
+    was.append(t("changed.was") + " ", el("del", "", DATA.changed[row.key]), "  " + t("changed.now") + " ", highlightPlaceholders(row.en), " ");
+    const reviewed = el("button", "linkbtn", t("changed.fits"));
+    reviewed.addEventListener("click", () => {
+      state.reviewed[row.key] = true;
+      node.classList.remove("show-was");
+      refreshRow(row);
+      markDirty();
+      scheduleCounts();
+    });
+    was.append(reviewed);
+    node.append(was);
+  }
+  row.node = node;
+  refreshRow(row);
+  if (row.kind === "lang") refreshCompare(row);
+  return node;
+}
+
+function refreshCompare(row) {
+  const text = compareText(row);
+  row.cmp.replaceChildren();
+  row.cmp.classList.toggle("missing", text === undefined);
+  if (text === undefined) row.cmp.textContent = compareLocale() ? t("row.notInCompare") : "";
+  else row.cmp.append(highlightPlaceholders(text));
+}
+
+
+function refreshRow(row) {
+  const status = rowStatus(row);
+  row.status = status;
+  row.node.classList.remove("s-empty", "s-ok", "s-error", "s-hint");
+  row.node.classList.add("s-" + status.kind);
+  row.stateBadge.className = "badge state " + status.kind;
+  row.stateBadge.textContent = row.en === "" || status.kind === "empty" ? "" : t("state." + status.kind);
+  if (row.changedBadge) row.changedBadge.hidden = !status.changed;
+  row.msg.replaceChildren();
+  for (const [kind, message] of status.messages) {
+    const line = el("div", kind);
+    const text = el("span");
+    text.append(message);
+    line.append(icon(MESSAGE_ICONS[kind]), text);
+    row.msg.append(line);
+  }
+}
+
+function autosize(area) {
+  if (CSS.supports("field-sizing", "content")) return;
+  area.style.height = "auto";
+  area.style.height = area.scrollHeight + 2 + "px";
+}
+
+/* ---------- views ---------- */
+let view = settings.view;
+let filter = settings.filter;
+let group = settings.group;
+let query = "";
+let currentRow = null;
+let shownRows = [];
+
+function rowsOfView() {
+  return view === "lang" ? langRows : noteRows;
+}
+
+function isProblem(row) {
+  return row.status.kind === "error" || row.status.kind === "hint" || row.status.glyphs > 0;
+}
+
+function matchesFilter(row, which) {
+  if (which === "untranslated") return !rowDone(row);
+  if (which === "problems") return isProblem(row);
+  if (which === "changed") return row.status.changed;
+  return true;
+}
+
+function matchesGroup(row) {
+  if (!group) return true;
+  if (row.kind === "lang") return row.group[0] === group || row.group[1] === group;
+  return row.section.part.key === group || row.section.id === group;
+}
+
+function matchesQuery(row) {
+  if (!query) return true;
+  const value = rowValue(row) || "";
+  const haystack = row.kind === "lang" ? row.key + "\n" + row.en + "\n" + value : sectionTitle(row.section) + "\n" + row.section.ids.map((id) => id[1]).join(" ") + "\n" + row.en + "\n" + value;
+  return haystack.toLowerCase().includes(query);
+}
+
+function render() {
+  const main = $("#main");
+  main.replaceChildren();
+  main.className = view === "notes" ? "notes" : compareLocale() ? "card cols3" : "card cols2";
+  const visible = rowsOfView().filter((row) => matchesFilter(row, filter) && matchesGroup(row) && matchesQuery(row));
+  shownRows = visible;
+  if (view === "lang") {
+    const head = el("div", "listhead");
+    head.append(el("span", "", t("column.english")), el("span", "cmp", compareLocale() ? localeName(compareLocale()) : ""), el("span", "", localeName(LOCALE)));
+    main.append(head);
+    for (const row of visible) main.append(row.node);
+  } else {
+    let lastSection = null;
+    let container = null;
+    for (const row of visible) {
+      if (row.section !== lastSection) {
+        lastSection = row.section;
+        const block = el("section", "section");
+        block.append(sectionHead(row.section));
+        container = el("div", "notes-rows cols2");
+        block.append(container);
+        main.append(block);
+      }
+      container.append(row.node);
+    }
+  }
+  if (!visible.length) main.append(el("div", "nothing", t("list.nothing")));
+  renderGroups();
+  updateFilterButtons();
+  paintShown();
+}
+
+// The game takes a notes file whole: empty notes are dropped, an empty group is left out, English only without any file.
+function groupRule(section) {
+  return local(section.part.shape === "lines" ? LIST.emptyRuleGeneral : LIST.emptyRule);
+}
+
+function sectionHead(section) {
+  const head = el("div", "section-head");
+  const title = el("h2", "", sectionTitle(section));
+  title.append(el("span", "num", `${uniqueDone(section)}/${uniqueTotal(section)}`));
+  head.append(title);
+  head.append(el("div", "group-rule", groupRule(section)));
+  if (section.ids.length) {
+    const ids = el("div", "ids");
+    ids.append(el("span", "lock", t("section.ids")));
+    for (const [label, id] of section.ids) ids.append(el("code", "", label ? `${label}: ${id}` : id));
+    head.append(ids);
+  }
+  const compare = compareLangs[compareLocale()];
+  const other = compare && compare.notes && rawNoteSections(compare.notes)[section.id];
+  if (other) {
+    const details = el("details", "ru-notes");
+    details.open = settings.compareNotesOpen;
+    details.addEventListener("toggle", () => {
+      settings.compareNotesOpen = details.open;
+      saveSettings();
+    });
+    details.append(el("summary", "", t("section.compare", { language: localeName(compareLocale()), count: other.length })));
+    details.append(el("p", "", other.join("  ·  ")));
+    head.append(details);
+  }
+  return head;
+}
+
+function uniqueTotal(section) {
+  return new Set(section.pairs.map((pair) => pair[0])).size;
+}
+
+// Counted like the tool's status: distinct filled lines that differ from the section's English, at most its English count.
+function uniqueDone(section) {
+  const englishSet = new Set(section.pairs.map((pair) => pair[0]));
+  const own = new Set(state.notes[section.id].filter((line) => line && !englishSet.has(line)));
+  return Math.min(own.size, englishSet.size);
+}
+
+function renderGroups() {
+  const list = $("#groups");
+  list.replaceChildren();
+  const rows = rowsOfView().filter(matchesQuery);
+  list.append(groupButton(null, t("group.all"), "", rows, false));
+  const tops = new Map();
+  for (const row of rows) {
+    const top = row.kind === "lang" ? row.group[0] : row.section.part.key;
+    const sub = row.kind === "lang" ? row.group[1] : row.section.id;
+    if (!tops.has(top)) tops.set(top, new Map());
+    const subs = tops.get(top);
+    if (!subs.has(sub)) subs.set(sub, []);
+    subs.get(sub).push(row);
+  }
+  for (const [top, subs] of tops) {
+    const topRows = Array.from(subs.values()).flat();
+    const label = view === "lang" ? (PROJECT.lang.groups[top] ? local(PROJECT.lang.groups[top]) : top) : local(partOf(top).label);
+    list.append(groupButton(top, label, view === "lang" ? top + ".*" : "", topRows, false));
+    const expanded = group === top || Array.from(subs.keys()).includes(group);
+    if (subs.size > 1 && expanded) {
+      for (const [sub, subRows] of subs) {
+        const subLabel = view === "lang" ? sub.slice(top.length + 1) || top : sectionTitle(subRows[0].section);
+        list.append(groupButton(sub, subLabel, "", subRows, true));
+      }
+    }
+  }
+}
+
+function groupButton(id, label, code, rows, sub) {
+  const item = el("li");
+  const button = el("button", "group" + (sub ? " sub" : ""));
+  button.setAttribute("aria-current", String(group === id));
+  const name = el("span", "name", label);
+  if (code) name.append(el("code", "", code));
+  const done = rows.filter(rowDone).length;
+  button.append(name, el("span", "num", `${done}/${rows.length}`));
+  const bar = el("div", "bar");
+  const fill = el("i");
+  fill.style.width = (rows.length ? (done * 100) / rows.length : 0) + "%";
+  bar.append(fill);
+  button.append(bar);
+  button.addEventListener("click", () => {
+    group = id;
+    settings.group = id;
+    saveSettings();
+    render();
+    window.scrollTo({ top: 0 });
+  });
+  item.append(button);
+  return item;
+}
+
+function updateFilterButtons() {
+  const rows = rowsOfView().filter((row) => matchesGroup(row) && matchesQuery(row));
+  for (const button of document.querySelectorAll("#filters .chipbtn")) {
+    const which = button.dataset.filter;
+    button.setAttribute("aria-pressed", String(which === filter));
+    button.querySelector(".n").textContent = rows.filter((row) => matchesFilter(row, which)).length;
+  }
+}
+
+/* ---------- header counts ---------- */
+let countsPending = false;
+
+function scheduleCounts() {
+  if (countsPending) return;
+  countsPending = true;
+  requestAnimationFrame(() => {
+    countsPending = false;
+    updateCounts();
+    renderGroups();
+    updateFilterButtons();
+    for (const head of document.querySelectorAll(".section-head .num")) head.remove();
+    if (view === "notes") {
+      for (const block of document.querySelectorAll(".section")) {
+        const row = noteRows.find((candidate) => candidate.node.parentElement?.parentElement === block);
+        if (row) block.querySelector("h2").append(el("span", "num", `${uniqueDone(row.section)}/${uniqueTotal(row.section)}`));
+      }
+    }
+  });
+}
+
+function langDone() {
+  return keys.filter((key) => langTranslated(key, english[key], state.lang[key])).length;
+}
+
+function notesDone() {
+  return sections.reduce((sum, section) => sum + uniqueDone(section), 0);
+}
+
+function notesTotal() {
+  return sections.reduce((sum, section) => sum + uniqueTotal(section), 0);
+}
+
+function updateCounts() {
+  const lang = langDone();
+  const notes = notesDone();
+  const notesAll = notesTotal();
+  $("#bar-lang").style.width = (lang * 100) / keys.length + "%";
+  $("#num-lang").textContent = `${lang}/${keys.length}  ${Math.round((lang * 100) / keys.length)}%`;
+  $("#bar-notes").style.width = (notes * 100) / notesAll + "%";
+  $("#num-notes").textContent = `${notes}/${notesAll}  ${Math.round((notes * 100) / notesAll)}%`;
+  $("#tab-lang-count").textContent = `${lang}/${keys.length}`;
+  $("#tab-notes-count").textContent = `${notes}/${notesAll}`;
+}
+
+/* ---------- navigation ---------- */
+function setCurrent(row) {
+  if (currentRow) currentRow.node.classList.remove("current");
+  currentRow = row;
+  row.node.classList.add("current");
+}
+
+function visibleRows() {
+  return rowsOfView().filter((row) => row.node.isConnected);
+}
+
+function onRowKey(event, row) {
+  const forward = (event.key === "Enter" && !event.shiftKey) || (event.key === "Tab" && !event.shiftKey);
+  const back = event.key === "Tab" && event.shiftKey;
+  if (!forward && !back) return;
+  event.preventDefault();
+  const rows = visibleRows();
+  const at = rows.indexOf(row);
+  let target;
+  if (back) {
+    target = rows[at - 1];
+  } else {
+    const after = rows.slice(at + 1).concat(rows.slice(0, at));
+    target = after.find((candidate) => !rowDone(candidate)) ?? rows[at + 1];
+  }
+  if (!target) return;
+  target.area.focus();
+  target.node.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+/* ---------- saving ---------- */
+function snapshot() {
+  return JSON.stringify(state);
+}
+
+function markDirty() {
+  $("#save").classList.toggle("dirty", snapshot() !== savedSnapshot);
+}
+
+// The tool writes the files in its own format, so they match the workbooks it makes from the command line byte for byte.
+async function writeWorkbooks() {
+  const saving = snapshot();
+  const stale = Object.keys(DATA.changed).filter((key) => !state.reviewed[key]);
+  await api("save", { lang: langBook(), lists: { [LIST.id]: notesBook() }, stale });
+  savedSnapshot = saving;
+  markDirty();
+}
+
+async function save() {
+  try {
+    await writeWorkbooks();
+    toast(t("toast.saved.title"), t("toast.saved.text", { files: `${LOCALE}.json, ${LOCALE}.${LIST.id}.json`, folder: DATA.workFolder }));
+  } catch (error) {
+    failed(error);
+  }
+}
+
+async function saveIfDirty() {
+  if (snapshot() !== savedSnapshot) await writeWorkbooks();
+}
+
+function langBook() {
+  const book = {};
+  for (const key of keys) book[key] = state.lang[key] || "";
+  return book;
+}
+
+// The workbook as the tool made it, with the edited translations; parts keep the order of the English file.
+function notesBook() {
+  const pairs = (id, list) => list.map((pair, index) => [pair[0], state.notes[id][index] || ""]);
+  const book = {};
+  for (const [key, value] of Object.entries(DATA.workbook.lists[LIST.id])) {
+    const part = partOf(key);
+    if (part.shape === "lines") book[key] = pairs(key, value);
+    else if (part.shape === "named") book[key] = Object.fromEntries(Object.entries(value).map(([name, list]) => [name, pairs(`${key}:${name}`, list)]));
+    else book[key] = value.map((group) => ({ [part.matchKey]: group[part.matchKey], [part.linesKey]: pairs(`${key}:${group[part.matchKey].join(",")}`, group[part.linesKey]) }));
+  }
+  return book;
+}
+
+function blockingProblems() {
+  return langRows.filter((row) => row.status.kind === "error").length;
+}
+
+async function buildPack() {
+  const problems = blockingProblems();
+  if (problems) {
+    toast(t("toast.blocked.title"), t("toast.blocked.text", { count: problems }), "alert", 6000);
+    return;
+  }
+  try {
+    await saveIfDirty();
+    const built = await api("build", {});
+    if (built.problems) toast(t("toast.blocked.title"), built.problems.map((problem) => problem.text).join("\n"), "alert", 10000);
+    else if (built.empty) toast(t("toast.empty.title"), t("toast.empty.text"), "info");
+    else toast(built.name, t("toast.built.text", { keys: built.keys, lines: built.lines, list: local(LIST.label), folder: DATA.workFolder }), "package", 8000);
+  } catch (error) {
+    failed(error);
+  }
+}
+
+async function quit() {
+  try {
+    await saveIfDirty();
+    await api("quit", {});
+  } catch (error) {
+    failed(error);
+    return;
+  }
+  const closed = el("div", "closed");
+  closed.append(el("b", "", t("quit.done.title")), el("span", "", t("quit.done.text")));
+  document.body.replaceChildren(closed);
+}
+
+function failed(error) {
+  toast(t("toast.error.title"), error.message, "alert", 10000);
+}
+
+let toastTimer;
+
+function toast(title, text, kind = "check", millis = 4200) {
+  const node = $("#toast");
+  const body = el("div");
+  body.append(el("b", "", title), el("span", "", text));
+  node.replaceChildren(icon(kind), body);
+  node.querySelector("svg").style.color = kind === "alert" ? "var(--destructive)" : kind === "info" ? "var(--info)" : "var(--success)";
+  node.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove("show"), millis);
+}
+
+// Lucide icons (ISC license), inlined.
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  list: '<path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/>',
+  dashed: '<path d="M10.1 2.18a9.93 9.93 0 0 1 3.8 0M17.6 3.71a9.95 9.95 0 0 1 2.69 2.7M21.82 10.1a9.93 9.93 0 0 1 0 3.8M20.29 17.6a9.95 9.95 0 0 1-2.7 2.69M13.9 21.82a9.94 9.94 0 0 1-3.8 0M6.4 20.29a9.95 9.95 0 0 1-2.69-2.7M2.18 13.9a9.93 9.93 0 0 1 0-3.8M3.71 6.4a9.95 9.95 0 0 1 2.7-2.69"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12M3.3 7l7.703 4.734a2 2 0 0 0 1.994 0L20.7 7M7.5 4.27l9 5.15"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  check: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  error: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+  type: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+  languages: '<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
+  files: '<path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  cloudOff: '<path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+};
+const MESSAGE_ICONS = { error: "error", hint: "alert", glyph: "type" };
+
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+/* ---------- mod font preview ---------- */
+// Screen pixels per font unit; with it every sheet of the project maps to whole pixels.
+const PIXEL = 2;
+const glyphFonts = {};
+let modFont = settings.modFont;
+let langTypeface = PROJECT.lang.fonts.includes(settings.typeface) ? settings.typeface : PROJECT.lang.fonts[0];
+
+// Builds glyph tables the way Minecraft reads bitmap providers: first provider wins, width from the rightmost opaque column.
+// The kit ships every sheet next to the provider JSON that names it, under the sheet's file name.
+async function loadGlyphFonts() {
+  const sheetUrls = {};
+  for (const [file, font] of Object.entries(fontFiles)) {
+    const folder = file.slice(0, file.lastIndexOf("/") + 1);
+    for (const provider of font.providers) if (provider.type === "bitmap") sheetUrls[provider.file] = kitUrl(folder + provider.file.slice(provider.file.lastIndexOf("/") + 1));
+  }
+  const sheets = {};
+  await Promise.all(Object.entries(sheetUrls).map(async ([id, uri]) => {
+    const image = new Image();
+    image.src = uri;
+    await image.decode();
+    const canvas = el("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    sheets[id] = { image, alpha: context.getImageData(0, 0, image.width, image.height).data, tinted: new Map() };
+  }));
+  for (const [id, definition] of Object.entries(PROJECT.fonts)) {
+    const file = fontFiles[definition.file];
+    if (!file) continue;
+    const font = { glyphs: new Map(), spaces: new Map(), height: 0, ascent: 0 };
+    for (const provider of file.providers) {
+      if (provider.type === "space") {
+        for (const [char, advance] of Object.entries(provider.advances)) font.spaces.set(char, advance);
+        continue;
+      }
+      if (provider.type !== "bitmap") continue;
+      const sheet = sheets[provider.file];
+      const rows = provider.chars.map((row) => Array.from(row));
+      const cellWidth = sheet.image.width / rows[0].length;
+      const cellHeight = sheet.image.height / rows.length;
+      const scale = provider.height / cellHeight;
+      font.height = Math.max(font.height, provider.height);
+      font.ascent = Math.max(font.ascent, provider.ascent);
+      rows.forEach((row, y) => row.forEach((char, x) => {
+        if (char === "\0" || font.glyphs.has(char)) return;
+        const width = opaqueWidth(sheet, x * cellWidth, y * cellHeight, cellWidth, cellHeight);
+        font.glyphs.set(char, { sheet, sx: x * cellWidth, sy: y * cellHeight, cellWidth, cellHeight, scale, ascent: provider.ascent, advance: Math.floor(0.5 + width * scale) + 1 });
+      }));
+    }
+    glyphFonts[id] = font;
+  }
+}
+
+function opaqueWidth(sheet, left, top, width, height) {
+  for (let x = width - 1; x >= 0; x--) {
+    for (let y = 0; y < height; y++) if (sheet.alpha[((top + y) * sheet.image.width + left + x) * 4 + 3]) return x + 1;
+  }
+  return 0;
+}
+
+function tinted(sheet, color) {
+  let canvas = sheet.tinted.get(color);
+  if (canvas) return canvas;
+  canvas = el("canvas");
+  canvas.width = sheet.image.width;
+  canvas.height = sheet.image.height;
+  const context = canvas.getContext("2d");
+  context.drawImage(sheet.image, 0, 0);
+  context.globalCompositeOperation = "source-in";
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  sheet.tinted.set(color, canvas);
+  return canvas;
+}
+
+const measureContext = el("canvas").getContext("2d");
+
+// One drawable step in font units: a sheet glyph, a space, a character the game takes from its default font, or a red box for a flagged one.
+function glyphStep(char, font, fontChars) {
+  const glyph = font.glyphs.get(char);
+  if (glyph) return { kind: "glyph", glyph, advance: glyph.advance };
+  if (font.spaces.has(char)) return { kind: "space", advance: font.spaces.get(char) };
+  if (NOT_DRAWN.test(char)) return null;
+  if (!missingGlyphs(char, fontChars).size) {
+    measureContext.font = fallbackFont(font);
+    return { kind: "fallback", char, advance: Math.ceil(measureContext.measureText(char).width / PIXEL) + 1 };
+  }
+  return { kind: "tofu", advance: Math.round(font.ascent * 0.6) + 2 };
+}
+
+const fallbackFont = (font) => `${Math.round(font.height * PIXEL * 0.72)}px "Noto Sans CJK SC", "Noto Sans", sans-serif`;
+
+function layoutLines(text, font, fontChars, maxUnits) {
+  const lines = [];
+  for (const paragraph of text.split("\n")) {
+    let line = [];
+    let width = 0;
+    for (const word of paragraph.split(/(?<= )/)) {
+      const steps = Array.from(word, (char) => glyphStep(char, font, fontChars)).filter(Boolean);
+      const wordWidth = steps.reduce((sum, step) => sum + step.advance, 0);
+      if (width && width + wordWidth > maxUnits) {
+        lines.push({ steps: line, width });
+        line = [];
+        width = 0;
+      }
+      line = line.concat(steps);
+      width += wordWidth;
+    }
+    lines.push({ steps: line, width });
+  }
+  return lines;
+}
+
+function paintText(canvas, text, fontId, fontChars, maxPixels) {
+  const font = glyphFonts[fontId];
+  const styles = getComputedStyle(document.documentElement);
+  const color = styles.getPropertyValue("--foreground").trim();
+  const lines = layoutLines(text, font, fontChars, Math.floor(maxPixels / PIXEL));
+  const lineHeight = font.height + 1;
+  const width = Math.max(1, ...lines.map((line) => line.width));
+  canvas.width = width * PIXEL;
+  canvas.height = lines.length * lineHeight * PIXEL;
+  canvas.style.width = canvas.width + "px";
+  canvas.style.height = canvas.height + "px";
+  const context = canvas.getContext("2d");
+  context.imageSmoothingEnabled = false;
+  lines.forEach((line, index) => {
+    const top = index * lineHeight;
+    let x = 0;
+    for (const step of line.steps) {
+      if (step.kind === "glyph") {
+        const glyph = step.glyph;
+        context.drawImage(tinted(glyph.sheet, color), glyph.sx, glyph.sy, glyph.cellWidth, glyph.cellHeight, x * PIXEL, (top + font.ascent - glyph.ascent) * PIXEL, glyph.cellWidth * glyph.scale * PIXEL, glyph.cellHeight * glyph.scale * PIXEL);
+      } else if (step.kind === "fallback") {
+        context.fillStyle = color;
+        context.font = fallbackFont(font);
+        context.fillText(step.char, x * PIXEL, (top + font.ascent) * PIXEL);
+      } else if (step.kind === "tofu") {
+        context.strokeStyle = styles.getPropertyValue("--destructive").trim();
+        context.lineWidth = PIXEL;
+        context.strokeRect((x + 0.5) * PIXEL, (top + 1.5) * PIXEL, (step.advance - 2) * PIXEL, (font.ascent - 1) * PIXEL);
+      }
+      x += step.advance;
+    }
+  });
+}
+
+function rowFont(row) {
+  return row.kind === "lang" ? langTypeface : LIST.fonts[0];
+}
+
+function rowFontChars(row) {
+  return row.kind === "lang" ? LANG_FONT : NOTES_FONT;
+}
+
+// Everything a painted canvas depends on besides its text.
+function paintKey(row, width) {
+  return [rowFont(row), document.documentElement.dataset.theme, $("#glyph-cjk").checked, width].join("|");
+}
+
+function paintEnglish(row, width) {
+  if (!row.enPreview) return;
+  const key = paintKey(row, width);
+  if (row.enPainted === key) return;
+  row.enPainted = key;
+  paintText(row.enPreview.firstChild, row.en, rowFont(row), rowFontChars(row), width);
+}
+
+function paintValue(row, width) {
+  const value = rowValue(row) || "";
+  row.valuePreview.hidden = !modFont || !value;
+  if (row.valuePreview.hidden) return;
+  const key = paintKey(row, width) + "|" + value;
+  if (row.valuePainted === key) return;
+  row.valuePainted = key;
+  paintText(row.valuePreview.firstChild, value, rowFont(row), rowFontChars(row), width);
+}
+
+// Preview boxes have 8px padding on each side; all rows of a view share the column widths.
+function previewWidths() {
+  const sample = shownRows.find((row) => row.enBox.isConnected) ?? shownRows[0];
+  if (!sample || !sample.node.isConnected) return { english: 0, value: 0 };
+  return { english: sample.enBox.clientWidth - 16, value: sample.area.clientWidth - 16 };
+}
+
+function paintShown() {
+  document.body.classList.toggle("mod-font", modFont);
+  const widths = previewWidths();
+  for (const row of shownRows) {
+    if (modFont) paintEnglish(row, widths.english);
+    paintValue(row, widths.value);
+  }
+}
+
+/* ---------- interface texts ---------- */
+const KEY_COMBOS = { enter: ["Enter"], tab: ["Tab"], shiftTab: ["Shift", "Tab"], ctrlS: ["Ctrl", "S"] };
+
+function applyTexts() {
+  document.documentElement.lang = uiLang;
+  document.title = t("doc.title", { mod: local(PROJECT.name) }) + " · Fallen Translate";
+  for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll("[data-i18n-placeholder]")) node.placeholder = t(node.dataset.i18nPlaceholder);
+  for (const node of document.querySelectorAll("[data-i18n-title]")) node.title = t(node.dataset.i18nTitle);
+  for (const node of document.querySelectorAll("[data-i18n-aria-label]")) node.setAttribute("aria-label", t(node.dataset.i18nAriaLabel));
+  for (const node of document.querySelectorAll(".list-label")) node.textContent = local(LIST.label);
+  $("#ui-lang").value = uiLang;
+  $("#project-name").textContent = local(PROJECT.name);
+  $("#locale-name").textContent = localeName(LOCALE);
+  $("#compare").replaceChildren(new Option(t("compare.none"), ""), ...COMPARE_LOCALES.map((locale) => new Option(t("compare.option", { language: localeName(locale) }), locale)));
+  $("#compare").value = compareLangs[settings.compare] ? settings.compare : "";
+  $("#typeface").replaceChildren(...PROJECT.lang.fonts.map((id) => new Option(PROJECT.fonts[id].label, id)));
+  $("#typeface").value = langTypeface;
+  const help = $("#keys-help");
+  help.replaceChildren();
+  for (const [index, part] of t("keys.help").split(/\{(\w+)\}/).entries()) {
+    if (index % 2 === 0) help.append(part);
+    else KEY_COMBOS[part].forEach((key, keyIndex) => help.append(...(keyIndex ? ["+"] : []), el("kbd", "", key)));
+  }
+  glyphNote();
+  themeLabel();
+  sourcesLine();
+  filesList();
+}
+
+function setUiLang(next) {
+  uiLang = next;
+  settings.ui = next;
+  saveSettings();
+  applyTexts();
+  currentRow = null;
+  for (const row of langRows.concat(noteRows)) buildRow(row);
+  render();
+}
+
+function glyphNote() {
+  const extra = Array.from(LANG_FONT).filter((char) => char > "~").length;
+  $("#glyph-text").textContent = t("glyph.note", { count: extra });
+}
+
+function themeLabel() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  $("#theme").replaceChildren(icon(dark ? "sun" : "moon"));
+  $("#theme").title = t(dark ? "theme.toLight" : "theme.toDark");
+}
+
+/* ---------- sources ---------- */
+const REPO = PROJECT.repo;
+const repoName = `github.com/${REPO.owner}/${REPO.name}`;
+// Set before a reload that follows a successful refresh, so the reloaded page can report it.
+const REFRESHED_KEY = "fallen-translate.refreshed";
+
+function sourcesLine() {
+  const offline = !DATA.sources.online;
+  const syncedAt = DATA.sources.syncedAt * 1000;
+  $("#sources").classList.toggle("offline", offline);
+  $("#sources").title = DATA.sources.error ?? "";
+  $("#sources-icon").replaceChildren(icon(offline ? "cloudOff" : "cloud"));
+  $("#sources-repo").textContent = `${repoName} @ ${REPO.branch}`;
+  $("#sources-repo").href = `https://${repoName}/tree/${REPO.branch}`;
+  if (offline) {
+    const date = new Intl.DateTimeFormat(uiLang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(syncedAt));
+    $("#sources-state").textContent = t("sources.offline", { date });
+  } else {
+    const minutes = Math.round((Date.now() - syncedAt) / 60000);
+    $("#sources-state").textContent = t("sources.synced", { time: new Intl.RelativeTimeFormat(uiLang, { numeric: "auto" }).format(-minutes, "minute") });
+  }
+}
+
+function filesList() {
+  const list = $("#files-list");
+  list.replaceChildren();
+  for (const path of DATA.sources.files) {
+    const locale = fileLocale(path);
+    const item = el("div");
+    const code = el("code", "", path);
+    code.title = `https://raw.githubusercontent.com/${REPO.owner}/${REPO.name}/${REPO.branch}/${path}`;
+    item.append(code, el("small", "", `${localeName(locale)}, ${t(locale === PROJECT.source ? "sources.role.source" : "sources.role.compare")}`));
+    list.append(item);
+  }
+}
+
+// New English changes the rows themselves, so a successful refresh reloads the editor.
+async function refreshSources() {
+  try {
+    await saveIfDirty();
+    const next = await api("refresh", {});
+    DATA.sources = next.sources;
+    sourcesLine();
+    if (!next.sources.online) {
+      toast(t("refresh.offline.title"), t("refresh.offline.text"), "alert");
+      return;
+    }
+    sessionStorage.setItem(REFRESHED_KEY, "1");
+    location.reload();
+  } catch (error) {
+    failed(error);
+  }
+}
+
+// Problems the rows cannot show. Keys English no longer has are listed once, as dropped.
+function showNotice() {
+  const dropped = DATA.dropped.map(([key]) => key);
+  const problems = DATA.problems.filter((problem) => !problem.key || (english[problem.key] === undefined && !dropped.includes(problem.key)));
+  const text = $("#notice-text");
+  text.replaceChildren();
+  if (problems.length) {
+    const items = el("ul");
+    for (const problem of problems) items.append(el("li", "", problem.text));
+    text.append(el("b", "", t("notice.problems")), items);
+  }
+  if (dropped.length) text.append(el("div", "", t("notice.dropped", { keys: dropped.join(", ") })));
+  $("#notice").hidden = !problems.length && !DATA.dropped.length;
+}
+
+/* ---------- wiring ---------- */
+function switchView(next) {
+  view = next;
+  group = null;
+  settings.view = next;
+  settings.group = null;
+  saveSettings();
+  showView();
+  render();
+}
+
+function showView() {
+  $("#tab-lang").setAttribute("aria-selected", String(view === "lang"));
+  $("#tab-notes").setAttribute("aria-selected", String(view === "notes"));
+  $("#typeface").hidden = view !== "lang";
+}
+
+async function init() {
+  for (const node of document.querySelectorAll("svg[data-icon]")) node.replaceWith(icon(node.dataset.icon));
+  $("#project-icon").src = kitUrl(PROJECT.icon);
+  document.querySelector("link[rel=icon]").href = kitUrl(PROJECT.icon);
+  $("#ui-lang").replaceChildren(...Object.values(DATA.ui).map((file) => new Option(file.name, file.code)));
+  $("#project-repo").textContent = `${REPO.owner}/${REPO.name}`;
+  $("#locale-code").textContent = LOCALE;
+  applyTexts();
+  showNotice();
+  showView();
+  $("#mod-font").setAttribute("aria-pressed", String(modFont));
+  const titleFace = new FontFace("project-title", `url(${kitUrl(PROJECT.fonts[PROJECT.titleFont].file)})`);
+  document.fonts.add(titleFace);
+  await Promise.all([loadGlyphFonts(), titleFace.load()]);
+  state = emptyState();
+  savedSnapshot = snapshot();
+  for (const row of langRows.concat(noteRows)) buildRow(row);
+  if (group && !rowsOfView().some(matchesGroup)) group = null;
+  updateCounts();
+  render();
+  markDirty();
+  const header = $("#header");
+  const measure = () => document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  new ResizeObserver(measure).observe(header);
+  let resizeFrame;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(paintShown);
+  }).observe($("#main"));
+  setInterval(sourcesLine, 30000);
+  if (sessionStorage.getItem(REFRESHED_KEY)) {
+    sessionStorage.removeItem(REFRESHED_KEY);
+    toast(t("refresh.ok.title"), t("refresh.ok.text", { count: DATA.sources.files.length, repo: repoName }));
+  }
+
+  $("#tab-lang").addEventListener("click", () => switchView("lang"));
+  $("#tab-notes").addEventListener("click", () => switchView("notes"));
+  for (const button of document.querySelectorAll("#filters .chipbtn")) {
+    button.addEventListener("click", () => {
+      filter = button.dataset.filter;
+      settings.filter = filter;
+      saveSettings();
+      render();
+    });
+  }
+  let searchTimer;
+  $("#search").addEventListener("input", (event) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      query = event.target.value.trim().toLowerCase();
+      render();
+    }, 120);
+  });
+  $("#compare").addEventListener("change", () => {
+    settings.compare = $("#compare").value;
+    saveSettings();
+    for (const row of langRows) refreshCompare(row);
+    render();
+  });
+  $("#ui-lang").addEventListener("change", () => setUiLang($("#ui-lang").value));
+  $("#mod-font").addEventListener("click", () => {
+    modFont = !modFont;
+    settings.modFont = modFont;
+    saveSettings();
+    $("#mod-font").setAttribute("aria-pressed", String(modFont));
+    paintShown();
+  });
+  $("#typeface").addEventListener("change", () => {
+    langTypeface = $("#typeface").value;
+    settings.typeface = langTypeface;
+    saveSettings();
+    paintShown();
+  });
+  $("#glyph-cjk").addEventListener("change", () => {
+    for (const row of langRows.concat(noteRows)) refreshRow(row);
+    render();
+    updateCounts();
+  });
+  $("#theme").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    settings.theme = next;
+    saveSettings();
+    themeLabel();
+    paintShown();
+  });
+  $("#refresh").addEventListener("click", refreshSources);
+  $("#save").addEventListener("click", save);
+  $("#build").addEventListener("click", buildPack);
+  $("#folder").addEventListener("click", () => api("open-folder", {}).catch(failed));
+  $("#quit").addEventListener("click", quit);
+  $("#locale-name").addEventListener("click", pickLocale);
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      save();
+    }
+  });
+  window.addEventListener("beforeunload", (event) => {
+    if (snapshot() !== savedSnapshot) event.preventDefault();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
