@@ -25,7 +25,7 @@ An archive `<archive>-<os>-<arch>.zip` for Windows, macOS and Linux on x64 and a
 Started without arguments, the program:
 
 1. downloads the current texts of the mod from GitHub (lang files and phrase lists, every language) and keeps them in `cache/`; without a connection it works from that copy;
-2. serves the editor on `127.0.0.1` at a random port, with a random token in the address, and opens it in the browser;
+2. serves the editor on `127.0.0.1` at a random port, with a random token in the address, and opens it in the browser; the program stops 10 seconds after the last editor tab closes, but keeps running when the browser unloads a tab hidden for a while to save memory. A hidden editor tab saves the unsaved work;
 3. asks for the target language on the first start, then shows every line with English, an optional comparison language, live checks (placeholders, glyphs the mod fonts cannot draw, lines whose English changed) and a preview in the mod's own fonts.
 
 Files it writes next to itself:

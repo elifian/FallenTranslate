@@ -8,9 +8,10 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 
@@ -22,6 +23,19 @@ const PAGE: &str = include_str!("../web/editor.html");
 const SETTINGS: &str = "settings.json";
 /// Largest request body: the workbooks of a big mod are well under this.
 const MAX_BODY: usize = 32 << 20;
+/// How long the program waits for a page after the last one closed: a reload reconnects well within it.
+const CLOSE_GRACE: Duration = Duration::from_secs(10);
+/// A page hidden at least this long when its stream drops was unloaded by the browser to save memory, not closed:
+/// closing hides a page only a moment before its connections drop. Browsers unload only tabs hidden for minutes.
+const UNLOAD_HIDDEN: Duration = Duration::from_secs(5);
+
+/// The open editor pages, shared by the connection threads.
+#[derive(Default)]
+struct Pages {
+    open: AtomicUsize,
+    /// When the pages were last hidden; `None` while shown.
+    hidden_since: Mutex<Option<Instant>>,
+}
 
 struct App {
     kit: PathBuf,
@@ -62,16 +76,18 @@ pub fn serve(kit: PathBuf, project: Project, sources: Sources, open_browser: boo
     let settings = fs::read_to_string(kit.join(SETTINGS)).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value.as_object().cloned()).unwrap_or_default();
     let app = Arc::new(Mutex::new(App { kit, project, sources, settings }));
     println!("The editor is open in the browser: {url}");
-    println!("Keep this window open while translating; closing it stops the editor.");
+    println!("Closing the editor tab or this window stops the program.");
     if open_browser {
         open(&url);
     }
+    let pages = Arc::new(Pages::default());
     let allowed_hosts = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     for stream in listener.incoming().flatten() {
         let app = Arc::clone(&app);
+        let pages = Arc::clone(&pages);
         let token = token.clone();
         let allowed_hosts = allowed_hosts.clone();
-        thread::spawn(move || connection(stream, &app, &token, &allowed_hosts));
+        thread::spawn(move || connection(stream, &app, &pages, &token, &allowed_hosts));
     }
     Ok(())
 }
@@ -94,13 +110,21 @@ fn token() -> String {
     (0..2).map(|_| format!("{:016x}", RandomState::new().build_hasher().finish())).collect()
 }
 
-fn connection(mut stream: TcpStream, app: &Mutex<App>, token: &str, allowed_hosts: &[String]) {
+fn connection(mut stream: TcpStream, app: &Mutex<App>, pages: &Pages, token: &str, allowed_hosts: &[String]) {
     stream.set_read_timeout(Some(Duration::from_secs(30))).ok();
     let Some(request) = read_request(&stream) else { return };
     let host_allowed = request.headers.get("host").is_some_and(|host| allowed_hosts.contains(host));
     let token_given = request.headers.get("x-token").map(String::as_str).or_else(|| query_value(&request.query, "t"));
-    let response = if !host_allowed || token_given != Some(token) {
+    let authorized = host_allowed && token_given == Some(token);
+    if authorized && request.method == "GET" && request.path == "/api/alive" {
+        keep_alive(stream, pages);
+        return;
+    }
+    let response = if !authorized {
         Response::error(403, "This page needs the address the program printed.")
+    } else if request.method == "POST" && request.path == "/api/visibility" {
+        *pages.hidden_since.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = (query_value(&request.query, "hidden") == Some("true")).then(Instant::now);
+        Response::json(json!({}))
     } else {
         let mut app = app.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         route(&mut app, &request)
@@ -110,6 +134,31 @@ fn connection(mut stream: TcpStream, app: &Mutex<App>, token: &str, allowed_host
     stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(&response.body)).and_then(|_| stream.flush()).ok();
     if quit {
         println!("The editor was closed from the page.");
+        std::process::exit(0);
+    }
+}
+
+/// Holds a page's `/api/alive` event stream open until the page goes away, then stops the program once no page has
+/// been open for [`CLOSE_GRACE`]. Until the first page connects, nothing stops it.
+fn keep_alive(mut stream: TcpStream, pages: &Pages) {
+    pages.open.fetch_add(1, Ordering::SeqCst);
+    *pages.hidden_since.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    if stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n\r\n:\n\n").is_ok() {
+        stream.set_read_timeout(None).ok();
+        // The page sends nothing on this connection, so the read ends only when the page closes it.
+        stream.read_exact(&mut [0]).ok();
+    }
+    let unloaded = pages.hidden_since.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_some_and(|since| since.elapsed() >= UNLOAD_HIDDEN);
+    if pages.open.fetch_sub(1, Ordering::SeqCst) != 1 {
+        return;
+    }
+    if unloaded {
+        println!("The browser unloaded the hidden editor tab; the program keeps running until the tab is back.");
+        return;
+    }
+    thread::sleep(CLOSE_GRACE);
+    if pages.open.load(Ordering::SeqCst) == 0 {
+        println!("The editor tab was closed.");
         std::process::exit(0);
     }
 }

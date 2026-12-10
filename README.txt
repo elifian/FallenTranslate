@@ -8,7 +8,7 @@
      System Settings > Privacy & Security > Open Anyway lets it through.
    - Linux: run ./{binary} in a terminal from this folder.
 3. A console window opens, downloads the current English texts and opens the editor in the browser.
-   Keep the window open while translating; closing it stops the editor.
+   Keep the window open while translating; closing it or the editor tab stops the program.
 4. Pick the language, translate, press Save, then Build resource pack.
    The work and the pack are in the {work_folder} folder next to the program.
 5. Put the pack into the resourcepacks folder of Minecraft to see the translation in the game.
@@ -28,7 +28,7 @@ Without internet the kit works from the texts it downloaded last time.
      Системные настройки > Конфиденциальность и безопасность > «Всё равно открыть».
    - Linux: ./{binary} в терминале из этой папки.
 3. Откроется окно консоли, оно скачает свежие английские тексты и откроет редактор в браузере.
-   Не закрывайте окно, пока переводите: без него редактор не работает.
+   Не закрывайте окно, пока переводите: закрытие окна или вкладки редактора останавливает программу.
 4. Выберите язык, переводите, нажмите «Сохранить», затем «Собрать ресурспак».
    Работа и пак лежат в папке {work_folder} рядом с программой.
 5. Положите пак в папку resourcepacks игры, чтобы увидеть перевод в игре.

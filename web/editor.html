@@ -406,6 +406,8 @@ body:not(.mod-font) #typeface { display: none; }
 
 <script type="module">
 const TOKEN = new URLSearchParams(location.search).get("t");
+// The program stops a few seconds after the last page holding this stream closes.
+const alive = new EventSource(`/api/alive?t=${TOKEN}`);
 
 async function api(path, body) {
   const options = body === undefined ? { headers: { "X-Token": TOKEN } } : { method: "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -1251,6 +1253,7 @@ async function quit() {
   try {
     await saveIfDirty();
     await api("quit", {});
+    alive.close();
   } catch (error) {
     failed(error);
     return;
@@ -1752,6 +1755,11 @@ async function init() {
   });
   window.addEventListener("beforeunload", (event) => {
     if (snapshot() !== savedSnapshot) event.preventDefault();
+  });
+  // The program tells a tab the browser unloaded from a closed one by how long the tab was hidden.
+  document.addEventListener("visibilitychange", () => {
+    navigator.sendBeacon(`/api/visibility?t=${TOKEN}&hidden=${document.hidden}`);
+    if (document.hidden) saveIfDirty().catch(failed);
   });
 }
 
